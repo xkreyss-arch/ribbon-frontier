@@ -47,6 +47,16 @@ together with track of your own making.
   and targets carry a gold marker.
 - **Save** — position, mode, quests, counters and your whole track
   autosave to localStorage and reload on return. N starts a new game.
+- **Gameplay HUD scales** — panels size to the viewport (half size at
+  640x360, capped at the 1280x720 design size above it), the minimap
+  and quest card are small, and the whole HUD stays under 20% of the
+  frame at 640x360 / 1280x720 / 1920x1080. The headline banner is a
+  title card for the first few seconds of play, then fades away. The
+  chase camera rides close behind the horse — horse and rider centred
+  at about a quarter of the frame height, clear of the corner panels —
+  and the desert outside every town is dressed with instanced rocks,
+  cacti, dry grass, fence runs, signposts, camps, ruins and other
+  riders on the trails, so there is always something ahead.
 - **HUD numbers are live** — the four-line counter panel (towns
   visited, quests done, landmarks found, kilometres of track laid),
   the full quest card (who, where, reward) and the labelled minimap
@@ -108,3 +118,9 @@ loop), counters, save round-trip, terrain and concept-street geography.
 
 `node tools/verify.mjs` — real key events in headless Chromium
 (SwiftShader software rendering; its FPS is not a real GPU number).
+
+`node tools/verify-gameplay.mjs` — measured HUD footprint and banner
+fade at 640x360 / 1280x720 / 1920x1080, chase-camera framing
+(horse+rider screen rect from live state, no HUD overlap), props
+ahead outside town, canoe board/paddle/beach with real key events,
+and zero non-file network requests.

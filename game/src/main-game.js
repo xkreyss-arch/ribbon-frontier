@@ -19,6 +19,13 @@ const W = window.RibbonWorld, S = window.RibbonSystems;
 const params = new URLSearchParams(location.search);
 const DEMO = params.get('demo'); // declared screenshot autopilot: cover|town|train|canoe|map
 if (DEMO) document.body.classList.add('demo');
+// The approved cover frame keeps its original HUD sizes and held
+// headline; every gameplay frame uses the scaled HUD, and the headline
+// banner is a title card for the first few seconds only. Mid-game demo
+// moments (town/train/canoe/map) start after it has already faded.
+if (DEMO === 'cover') document.body.classList.add('cover');
+else if (DEMO) document.body.classList.add('banner-gone');
+const bootT = performance.now();
 
 const V = THREE.Vector3;
 let sd = 11; // same seed as the concept scene: same street dressing
@@ -896,6 +903,178 @@ rim.position.set(-1, 1, -1); sc.add(rim);
 // Merge the whole static world by material (instancing/merging = smooth).
 mergeInto(WORLD);
 
+// ---------- outside-town dressing: instanced, always something ahead ----------
+// Rocks, cacti, dry grass, fence runs, signposts, camps and ruins are
+// scattered over the whole playable valley (own seed, so the concept
+// street dressing above is untouched), outside every town, off the main
+// street and out of the river. One InstancedMesh per prop kind, so the
+// desert costs a handful of draw calls however far you ride, and every
+// heading outside town has props in view ahead (counted live in
+// __ribbonState.propsAhead by tools/verify-gameplay.mjs).
+const propPositions = []; // {x,z,kind} for the ahead-count evidence
+const npcRiders = [];
+{
+  let ps = 987654321;
+  const PR = (a = 0, b = 1) => { ps = (ps * 16807) % 2147483647; return a + (b - a) * (ps / 2147483647); };
+  const clearOfTown = (x, z) =>
+    Math.hypot(x, z) < 202 &&
+    W.TOWNS.every(t => Math.hypot(x - t.x, z - t.z) > 27) &&
+    W.LANDMARKS.every(l => Math.hypot(x - l.x, z - l.z) > 13) &&
+    !(Math.abs(x) < 18 && z < 18 && z > -52) && // main street corridor
+    W.riverPointAt(x, z).d > 9;
+  const spot = () => {
+    for (let i = 0; i < 60; i++) {
+      const a = PR(0, Math.PI * 2), r = 30 + Math.sqrt(PR()) * 172;
+      const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      if (clearOfTown(x, z)) return [x, z];
+    }
+    return null;
+  };
+  const dummy = new THREE.Object3D();
+  const inst = (geo, mat, mats, kind, shadow = true) => {
+    const im = new THREE.InstancedMesh(geo, mat, mats.length);
+    mats.forEach((m, i) => im.setMatrixAt(i, m));
+    im.castShadow = shadow; im.receiveShadow = true;
+    im.frustumCulled = false; im.userData.noMerge = true; sc.add(im);
+    return im;
+  };
+  const mat4 = (x, z, ry, s, sy = s) => {
+    dummy.position.set(x, W.terrainHeightAt(x, z), z);
+    dummy.rotation.set(0, ry, 0); dummy.scale.set(s, sy, s);
+    dummy.updateMatrix(); return dummy.matrix.clone();
+  };
+  const scatter = (n, kind, sMin, sMax, syFn) => {
+    const mats = [];
+    for (let i = 0; i < n; i++) {
+      const p = spot(); if (!p) continue;
+      const s = PR(sMin, sMax);
+      mats.push(mat4(p[0], p[1], PR(0, 6.28), s, syFn ? syFn(s) : s));
+      propPositions.push({ x: p[0], z: p[1], kind });
+    }
+    return mats;
+  };
+  // Rocks: pebbles to boulders.
+  inst(new THREE.DodecahedronGeometry(1, 0), M(0x8a5438, { flatShading: true }),
+    scatter(850, 'rock', 0.4, 2.2, s => s * PR(0.45, 0.8)));
+  // Saguaro cacti: trunk + two arms merged into one instanced geometry.
+  {
+    const parts = [new THREE.CylinderGeometry(0.2, 0.27, 2.3, 10).translate(0, 1.15, 0)];
+    for (const k of [-1, 1]) {
+      parts.push(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 8)
+        .rotateZ(Math.PI / 2).translate(k * 0.38, 1.1 + k * 0.18, 0));
+      parts.push(new THREE.CylinderGeometry(0.11, 0.13, 0.9, 8)
+        .translate(k * 0.64, 1.5 + k * 0.18, 0));
+    }
+    inst(mergeGeometries(parts), M(0x4d6b3a), scatter(380, 'cactus', 0.8, 1.9));
+  }
+  // Dry grass tufts across the whole valley (was centre-only).
+  {
+    const tuft = new THREE.ConeGeometry(0.2, 0.5, 4).translate(0, 0.22, 0);
+    inst(tuft, M(0xb98d4e), scatter(3800, 'grass', 0.45, 0.95), 'grass', false);
+  }
+  // Fence runs: posts + two rails, following the terrain.
+  {
+    const posts = [], rails = [];
+    for (let i = 0; i < 80; i++) {
+      const p = spot(); if (!p) continue;
+      const heading = PR(0, Math.PI * 2), n = 5 + Math.floor(PR(0, 4));
+      const pts = [];
+      for (let k = 0; k < n; k++) {
+        const x = p[0] + Math.sin(heading) * k * 2.6;
+        const z = p[1] + Math.cos(heading) * k * 2.6;
+        if (!clearOfTown(x, z)) { pts.length = 0; break; }
+        pts.push([x, z]);
+      }
+      if (pts.length < 3) continue;
+      propPositions.push({ x: pts[0][0], z: pts[0][1], kind: 'fence' });
+      for (const [x, z] of pts) posts.push(mat4(x, z, heading, 1));
+      for (let k = 0; k < pts.length - 1; k++) for (const h of [0.55, 0.95]) {
+        const [ax, az] = pts[k], [bx, bz] = pts[k + 1];
+        const a = new V(ax, W.terrainHeightAt(ax, az) + h, az);
+        const b = new V(bx, W.terrainHeightAt(bx, bz) + h, bz);
+        dummy.position.copy(a).add(b).multiplyScalar(0.5);
+        dummy.quaternion.setFromUnitVectors(new V(0, 0, 1),
+          b.clone().sub(a).normalize());
+        dummy.scale.set(1, 1, a.distanceTo(b));
+        dummy.updateMatrix(); rails.push(dummy.matrix.clone());
+        dummy.quaternion.identity();
+      }
+    }
+    inst(new THREE.BoxGeometry(0.14, 1.15, 0.14).translate(0, 0.57, 0), wdD, posts);
+    inst(new THREE.BoxGeometry(0.07, 0.13, 1), wd, rails);
+  }
+  // Signposts at trail crossings: post + two pointing boards.
+  {
+    const mats = scatter(64, 'signpost', 0.95, 1.25);
+    inst(new THREE.CylinderGeometry(0.07, 0.09, 2.3, 8).translate(0, 1.15, 0), wdD, mats);
+    const board = mergeGeometries([
+      new THREE.BoxGeometry(1.25, 0.26, 0.06).translate(0.5, 2.05, 0),
+      new THREE.BoxGeometry(1.05, 0.24, 0.06).rotateY(0.7).translate(-0.38, 1.68, 0.18)]);
+    inst(board, wd, mats);
+  }
+  // Camps: canvas tent, crate, banked fire.
+  {
+    const mats = scatter(24, 'camp', 0.9, 1.3);
+    const tent = new THREE.ConeGeometry(1.9, 1.8, 4)
+      .rotateY(Math.PI / 4).scale(1, 1, 1.45).translate(0, 0.9, 0);
+    inst(tent, M(0xe6d5b0, { roughness: 0.95 }), mats);
+    const crate = new THREE.BoxGeometry(0.7, 0.7, 0.7).translate(1.7, 0.35, 0.9);
+    inst(crate, wd, mats);
+    const fire = new THREE.ConeGeometry(0.34, 0.7, 7).translate(-1.6, 0.35, 1.1);
+    inst(fire, M(0xff8a30, { emissive: 0xff6a10, emissiveIntensity: 1.6 }), mats);
+  }
+  // Ruins: broken pillars and a fallen lintel.
+  {
+    const pillars = [], lintels = [];
+    for (let i = 0; i < 20; i++) {
+      const p = spot(); if (!p) continue;
+      const base = PR(0, 6.28);
+      propPositions.push({ x: p[0], z: p[1], kind: 'ruin' });
+      for (let k = 0; k < 4; k++) {
+        const x = p[0] + Math.sin(base + k * 1.57) * 2.6;
+        const z = p[1] + Math.cos(base + k * 1.57) * 2.6;
+        pillars.push(mat4(x, z, PR(0, 6.28), PR(0.8, 1.2), PR(0.8, 4.2)));
+      }
+      lintels.push(mat4(p[0] + PR(-1, 1), p[1] + PR(-1, 1), base, 1, 1));
+    }
+    inst(new THREE.CylinderGeometry(0.42, 0.55, 1, 9).translate(0, 0.5, 0),
+      M(0xc9a06a, { flatShading: true }), pillars);
+    inst(new THREE.BoxGeometry(3.6, 0.5, 0.75).translate(0, 0.25, 0),
+      M(0xb98d58, { flatShading: true }), lintels);
+  }
+  // Other riders on the trails: simple merged horse + rider, patrolling
+  // open-desert segments between the towns so the valley feels ridden.
+  const routes = [
+    [[-6, 34], [26, 58]], [[30, 30], [64, 44]], [[-34, 18], [-66, 42]],
+    [[-30, -6], [-58, -26]], [[34, -14], [66, -34]], [[16, -58], [48, -72]],
+    [[-24, -62], [-56, -58]], [[58, 8], [78, 34]], [[-58, 6], [-80, 30]],
+    [[8, 44], [-24, 58]], [[44, -52], [70, -66]], [[-44, -38], [-70, -52]],
+    [[70, 62], [44, 58]], [[-70, 66], [-44, 60]]];
+  const coats = [0x6e2b20, 0x243f55, 0x5d7a45, 0x8a5a2a, 0x4a2e4f, 0xa8461f];
+  routes.forEach(([a, b], i) => {
+    const g = new THREE.Group(); sc.add(g);
+    const hide = M(i % 2 ? 0x5a3a22 : 0x7a4a26, { roughness: 0.75 });
+    loft([[0, 1.32, -1.25, 0.34, 0.4], [0, 1.42, -0.2, 0.42, 0.46],
+      [0, 1.5, 0.75, 0.36, 0.42], [0, 1.95, 1.35, 0.2, 0.26],
+      [0, 2.05, 1.85, 0.13, 0.16]], hide, g, 12);
+    for (const [lx, lz] of [[-0.26, 0.72], [0.26, 0.72], [-0.26, -0.95], [0.26, -0.95]])
+      cyl(0.07, 0.055, 1.25, hide, lx, 0.62, lz, g, 8);
+    box(0.55, 0.16, 0.7, leather, 0, 1.86, -0.1, g); // saddle
+    const coat = M(coats[i % coats.length]);
+    loft([[0, 1.95, -0.1, 0.21, 0.17], [0, 2.45, -0.02, 0.24, 0.17],
+      [0, 2.72, 0.04, 0.12, 0.1]], coat, g, 12);
+    add(new THREE.SphereGeometry(0.15, 14, 10), M(0xc28660, { roughness: 0.6 }), 0, 2.92, 0.06, g);
+    cyl(0.3, 0.3, 0.03, M(0x6a4326), 0, 3.04, 0.06, g, 16);
+    cyl(0.13, 0.16, 0.18, M(0x6a4326), 0, 3.13, 0.06, g, 12);
+    for (const k of [-1, 1])
+      loft([[k * 0.14, 2.0, -0.05, 0.09, 0.09], [k * 0.42, 1.55, 0.12, 0.07, 0.07],
+        [k * 0.44, 1.15, 0.2, 0.06, 0.06]], M(0x2e3a4a), g, 8);
+    mergeInto(g);
+    npcRiders.push({ g, a, b, t: PR(0.05, 0.95), dir: i % 2 ? 1 : -1,
+      speed: PR(0.012, 0.02), phase: PR(0, 6.28) });
+  });
+}
+
 // ---------- post: bloom + ACES output, MSAA target (concept) ----------
 const composer = new EffectComposer(renderer,
   new THREE.WebGLRenderTarget(innerWidth * SUPER, innerHeight * SUPER,
@@ -1339,6 +1518,7 @@ function nearestRiverS(x, z) {
   return best;
 }
 state.canoeS = nearestRiverS(40, 74);
+let snapCam = false; // next chase frame places the camera, no swoop
 function setMode(mode) {
   state.mode = mode;
   rider.visible = mode === 'horse';
@@ -1352,11 +1532,12 @@ function tryToggleHorse() {
   if (state.mode === 'horse') {
     state.horseX = state.x; state.horseZ = state.z; state.horseHeading = state.heading;
     state.x += Math.cos(state.heading) * 1.6; state.z -= Math.sin(state.heading) * 1.6;
-    state.speed = 0; setMode('walk'); toast('Dismounted');
+    state.speed = 0; chaseCam = true; snapCam = true;
+    setMode('walk'); toast('Dismounted');
   } else if (state.mode === 'walk' &&
       Math.hypot(state.x - state.horseX, state.z - state.horseZ) < 4) {
     state.x = state.horseX; state.z = state.horseZ; state.heading = state.horseHeading;
-    setMode('horse'); toast('Mounted');
+    chaseCam = true; snapCam = true; setMode('horse'); toast('Mounted');
   }
 }
 const trestleLength = railPath.getLength();
@@ -1370,7 +1551,8 @@ function tryToggleTrain() {
     const p = state.trainLine === 'trestle'
       ? trestlePointAt(state.trainS) : S.trackPointAt(state.track, state.trainS);
     if (p) { state.x = p.x + 2.4; state.z = p.z; state.heading = p.heading; }
-    state.trainSpeed = 0; setMode('walk'); toast('Left the train');
+    state.trainSpeed = 0; chaseCam = true; snapCam = true;
+    setMode('walk'); toast('Left the train');
     return;
   }
   // Board whichever railway is nearest: your own laid track, or the
@@ -1389,12 +1571,12 @@ function tryToggleTrain() {
   }
   if (bdTrestle <= bdPlayer && bdTrestle < 16) {
     state.trainLine = 'trestle'; state.trainS = bestTrestle;
-    state.trainSpeed = 0; setMode('train');
+    state.trainSpeed = 0; chaseCam = true; snapCam = true; setMode('train');
     toast('All aboard the trestle line — 3x horse speed');
   } else if (state.track.converted >= 4 && bdPlayer < 16) {
     state.trainLine = 'player';
     state.trainS = Math.min(cum[bestPlayer], state.track.railLength);
-    state.trainSpeed = 0; setMode('train');
+    state.trainSpeed = 0; chaseCam = true; snapCam = true; setMode('train');
     toast('All aboard — your railway, 3x horse speed');
   } else {
     toast('Walk or ride to your track or the trestle to board the train');
@@ -1402,15 +1584,35 @@ function tryToggleTrain() {
 }
 function tryToggleCanoe() {
   if (state.mode === 'canoe') {
-    const p = riverAt(state.canoeS, state.canoeLat);
-    state.x = p.x; state.z = p.z - 7; state.heading = Math.PI;
-    state.canoeSpeed = 0; setMode('walk'); toast('Beached the canoe');
+    // Beach on the bank your horse is waiting on (or the north bank):
+    // step out sideways from the channel, facing the bank, on dry
+    // ground outside the deep-water block — never back into the river.
+    const p = riverAt(state.canoeS, 0);
+    const sideX = Math.cos(p.heading), sideZ = -Math.sin(p.heading);
+    const toHorse = (state.horseX - p.x) * sideX + (state.horseZ - p.z) * sideZ;
+    const sgn = Math.abs(toHorse) > 4 ? Math.sign(toHorse)
+      : (sideZ < 0 ? 1 : -1); // default: north bank, toward town
+    state.x = p.x + sideX * sgn * 8.5;
+    state.z = p.z + sideZ * sgn * 8.5;
+    state.heading = Math.atan2(sideX * sgn, sideZ * sgn);
+    state.canoeSpeed = 0; state.speed = 0;
+    chaseCam = true; snapCam = true;
+    setMode('walk'); toast('Beached the canoe');
     return;
   }
+  if (state.mode === 'train') { toast('Leave the train first'); return; }
   const rv = W.riverPointAt(state.x, state.z);
-  if (rv.d > 15) { toast('The canoe waits at the river, south of town'); return; }
-  state.canoeS = nearestRiverS(state.x, state.z); state.canoeLat = 0; state.canoeSpeed = 0;
-  setMode('canoe'); toast('Paddling the Siltwater');
+  if (rv.d > 13) { toast('The canoe waits at the river, south of town'); return; }
+  if (state.mode === 'horse') { // horse waits on this bank for you
+    state.horseX = state.x; state.horseZ = state.z;
+    state.horseHeading = state.heading;
+  }
+  state.canoeS = nearestRiverS(state.x, state.z); state.canoeLat = 0;
+  state.canoeSpeed = 0; state.speed = 0;
+  const p = riverAt(state.canoeS, 0);
+  state.x = p.x; state.z = p.z; state.heading = p.heading;
+  chaseCam = true; snapCam = true;
+  setMode('canoe'); toast('Paddling the Siltwater — W paddle, A/D steer, B beach');
 }
 let dialogueQuest = null;
 function showDialogue(q, accepted) {
@@ -1446,7 +1648,10 @@ function talk() {
   if (Math.hypot(state.x - q.from.x, state.z - q.from.z) < 7) showDialogue(q, false);
 }
 const keys = {};
-let camYaw = 0, camDist = 13, dragging = false, chaseCam = false;
+let camYaw = 0, camZoom = 0, dragging = false, chaseCam = false;
+// Chase distance per mode: close enough that horse + rider fill about a
+// quarter of the frame height, centred, clear of the corner HUD.
+const CHASE_DIST = { horse: 10.6, walk: 7, canoe: 10.6, train: 19 };
 addEventListener('keydown', ev => {
   keys[ev.code] = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(ev.code)) chaseCam = true;
@@ -1465,7 +1670,7 @@ addEventListener('keyup', ev => { keys[ev.code] = false; });
 renderer.domElement.addEventListener('pointerdown', () => { dragging = true; chaseCam = true; });
 addEventListener('pointerup', () => { dragging = false; });
 addEventListener('pointermove', ev => { if (dragging) camYaw -= ev.movementX * 0.005; });
-addEventListener('wheel', ev => { camDist = Math.max(8, Math.min(26, camDist + ev.deltaY * 0.02)); });
+addEventListener('wheel', ev => { camZoom = Math.max(-3, Math.min(9, camZoom + ev.deltaY * 0.02)); });
 
 // ---------- per-frame update ----------
 let farT = 0.62, farDir = -1, frameCount = 0, fpsEMA = 0, lastT = performance.now();
@@ -1527,7 +1732,7 @@ function update(dt) {
     state.canoeS = Math.max(0, Math.min(riverLength, state.canoeS + state.canoeSpeed * dt));
     state.canoeLat = Math.max(-3, Math.min(3, state.canoeLat + turn * dt * 3));
     const p = riverAt(state.canoeS, state.canoeLat);
-    state.x = p.x; state.z = p.z; state.heading = p.heading + (state.canoeSpeed < 0 ? Math.PI : 0);
+    state.x = p.x; state.z = p.z; state.heading = p.heading; // bow stays downstream; reverse is just slower water
     state.speed = Math.abs(state.canoeSpeed);
   }
   if (trackDirty) { rebuildTrack(state.track, state.x, state.z); trackDirty = false; }
@@ -1550,6 +1755,8 @@ function update(dt) {
   hudTimer += dt;
   if (hudTimer > 0.4) {
     hudTimer = 0;
+    if (state.mode !== 'canoe' && W.riverPointAt(state.x, state.z).d < 45)
+      state.canoeS = nearestRiverS(state.x, state.z); // docked at your bank
     const changed = S.markNear(state.counters, state.x, state.z);
     if (changed.length) { hudCache = ''; toast(changed.map(s => s.split(':')[1]).join(' · ')); }
     updateHUD();
@@ -1566,7 +1773,7 @@ function update(dt) {
       else if (state.mode === 'walk' &&
           Math.hypot(state.x - state.horseX, state.z - state.horseZ) < 4)
         text = 'E — Mount your horse';
-      else if (state.mode !== 'canoe' && W.riverPointAt(state.x, state.z).d < 15)
+      else if (state.mode !== 'canoe' && state.mode !== 'train' && W.riverPointAt(state.x, state.z).d < 13)
         text = 'B — Take the canoe';
       else if (state.mode !== 'train' && state.track.converted >= 4) {
         const near = state.track.points.slice(0, state.track.converted + 1)
@@ -1632,6 +1839,24 @@ function update(dt) {
       wk.cz + Math.cos(a) * 3);
     wk.g.rotation.y = Math.atan2(Math.cos(a) * 5, -Math.sin(a) * 3);
   }
+  // Trail riders patrol their segments, turning at each end.
+  for (const r of npcRiders) {
+    r.t += r.dir * r.speed * dt;
+    if (r.t > 1) { r.t = 1; r.dir = -1; }
+    if (r.t < 0) { r.t = 0; r.dir = 1; }
+    const x = r.a[0] + (r.b[0] - r.a[0]) * r.t;
+    const z = r.a[1] + (r.b[1] - r.a[1]) * r.t;
+    const bob = Math.abs(Math.sin(state.time * 6 + r.phase)) * 0.07;
+    r.g.position.set(x, W.terrainHeightAt(x, z) + bob, z);
+    const want = Math.atan2((r.b[0] - r.a[0]) * r.dir, (r.b[1] - r.a[1]) * r.dir);
+    let d = want - r.g.rotation.y;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    r.g.rotation.y += d * Math.min(1, dt * 2.2);
+  }
+  // Headline banner: first few seconds of real play, then gone.
+  if (DEMO !== 'cover' && performance.now() - bootT > 4500)
+    document.body.classList.add('banner-gone');
   // ----- camera -----
   if (DEMO === 'cover' || (!chaseCam && !DEMO)) {
     // In front of the horse, 35deg to its side, low, looking back
@@ -1640,15 +1865,24 @@ function update(dt) {
   } else if (DEMO && demoCam) {
     cam.position.copy(demoCam.pos); cam.lookAt(demoCam.look);
   } else {
-    const back = state.heading + Math.PI + 0.52 + camYaw; // ~30deg to the side: horse side visible, horse never rotated for camera
+    // Chase camera: close, slight three-quarter (horse side visible,
+    // horse never rotated for the camera), aimed at the rider so horse
+    // + rider sit centred at ~25% of frame height, clear of the corner
+    // HUD panels. Wheel zooms around the per-mode base distance.
+    const dist = Math.max(5, (CHASE_DIST[state.mode] || 10.6) + camZoom);
+    const back = state.heading + Math.PI + 0.17 + camYaw;
+    const groundY = W.terrainHeightAt(state.x, state.z);
     const desired = new V(
-      state.x + Math.sin(back) * camDist,
-      W.terrainHeightAt(state.x, state.z) + camDist * 0.42,
-      state.z + Math.cos(back) * camDist);
-    cam.position.lerp(desired, Math.min(1, dt * 3.2));
-    camTarget.lerp(new V(state.x + Math.sin(state.heading) * 5,
-      W.terrainHeightAt(state.x, state.z) + 2.2,
-      state.z + Math.cos(state.heading) * 5), Math.min(1, dt * 4));
+      state.x + Math.sin(back) * dist,
+      groundY + dist * 0.33,
+      state.z + Math.cos(back) * dist);
+    const aim = new V(state.x + Math.sin(state.heading) * 1.3,
+      groundY + 1.85, state.z + Math.cos(state.heading) * 1.3);
+    if (snapCam) { cam.position.copy(desired); camTarget.copy(aim); snapCam = false; }
+    else {
+      cam.position.lerp(desired, Math.min(1, dt * 5));
+      camTarget.lerp(aim, Math.min(1, dt * 6));
+    }
     cam.lookAt(camTarget);
   }
 }
@@ -1726,7 +1960,38 @@ function frame() {
   renderer.info.autoReset = true;
   frameCount++;
   if (frameCount >= (DEMO ? 1 : 2)) state.ready = true;
+  // Evidence for tools/verify-gameplay.mjs, all from live state:
+  // horse+rider screen rect (fraction of frame), props in the ahead
+  // cone outside town, banner state, canoe state.
+  let heroScreen = null;
+  {
+    // Project real points on the horse+rider (hat top, hooves, nose,
+    // tail, centre) — not the 3D bounding box, whose corners overstate
+    // the on-screen size.
+    const pt = (x, y, z) => hero.localToWorld(new V(x, y, z)).project(cam);
+    const top = pt(0, 3.08, 0.1), hoof = pt(0, 0, 0), centre = pt(0, 1.55, 0);
+    const nose = pt(0, 1.9, 2.1), tail = pt(0, 1.7, -1.6);
+    const r3 = n => Math.round(n * 1000) / 1000;
+    heroScreen = { cx: r3(centre.x / 2 + 0.5), cy: r3(0.5 - centre.y / 2),
+      w: r3(Math.abs(nose.x - tail.x) / 2), h: r3(Math.abs(top.y - hoof.y) / 2) };
+  }
+  let propsAhead = 0;
+  {
+    const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+    const count = (x, z) => {
+      const dx = x - state.x, dz = z - state.z, d = Math.hypot(dx, dz);
+      if (d > 6 && d < 75 && (dx * fx + dz * fz) / d > 0.5) propsAhead++;
+    };
+    for (const p of propPositions) if (p.kind !== 'grass') count(p.x, p.z);
+    for (const r of npcRiders) count(r.g.position.x, r.g.position.z);
+  }
   window.__ribbonState = {
+    heroScreen, propsAhead,
+    bannerGone: document.body.classList.contains('banner-gone'),
+    canoe: { s: Math.round(state.canoeS * 10) / 10,
+      lat: Math.round(state.canoeLat * 100) / 100,
+      speed: Math.round(state.canoeSpeed * 10) / 10,
+      riverDist: Math.round(W.riverPointAt(state.x, state.z).d * 10) / 10 },
     ready: state.ready, demo: DEMO, mode: state.mode,
     player: { x: Math.round(state.x * 10) / 10, z: Math.round(state.z * 10) / 10 },
     heading: Math.round(state.heading * 100) / 100,
