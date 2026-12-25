@@ -14,20 +14,14 @@ in code. No commercial game's names, characters, art, music or levels
 are used.
 
 You are the ribbon rider of a sunset valley, returning mid-game to a
-valley you have already stitched: three of five towns are linked by
-3.1 km of rail, six of twenty-four quests are done, and Medicine for
-the Clock is under way. Gallop your horse out of Ribbon Flats and the
-dirt trail under its hooves converts, segment by segment, into
-sleepers and steel rails — hoofprints in the foreground, the glowing
-join exactly under the horse, finished railway rising onto the trestle
-behind, where a locomotive works the elevated line with steam up. An
-east branch forks past the signpost to Juniper Wells; dirt roads fork
-west to Copper Hollow and south-east to the river ford. Board your own
-train and run that track back at three times horse speed, or ride the
-trestle line out of town — the train only goes where rails already
-run. Walk the boardwalks, talk to forty residents, paddle a canoe
-down the river to the waterwheel, and stitch all five towns together
-with track of your own making.
+valley you have already stitched: three of five towns reached, six of
+twenty-four quests done, and Medicine for the Clock under way. Gallop
+your horse out of Ribbon Flats and the dirt trail behind you converts,
+segment by segment, into sleepers and steel rails. Board your own train and run that track
+back at three times horse speed, or ride the elevated trestle line
+out of town — the train only goes where rails already run. Walk the boardwalks, talk to forty residents, paddle a
+canoe down the river to the waterwheel, and stitch all five towns
+together with track of your own making.
 
 ## The world (all numbers are real data, asserted by the tests)
 
@@ -53,13 +47,12 @@ with track of your own making.
   and targets carry a gold marker.
 - **Save** — position, mode, quests, counters and your whole track
   autosave to localStorage and reload on return. N starts a new game.
-- **HUD numbers are live and small** — one quest line, one counters
-  line (towns linked by real rail geometry, rail-network kilometres,
-  quests done), a small minimap with thick routes, and travel pills;
-  together under 20% of the frame. Every number comes from the same
-  systems the Node tests assert; nothing is a placeholder, and the
-  opening state is a real save-shaped mid-game state (six quests
-  completed through the accept/complete flow, silver really earned).
+- **HUD numbers are live** — the four-line counter panel (towns
+  visited, quests done, landmarks found, kilometres of track laid),
+  the full quest card (who, where, reward) and the labelled minimap
+  all read the same systems the Node tests assert; nothing is a
+  placeholder, and the opening mid-game state is seeded through the
+  real accept/complete quest flow.
 
 ## Play
 
@@ -87,13 +80,11 @@ tower behind, and the full world map with quest log. It does not fake
 HUD numbers, paste art, or draw anything the game cannot draw. The
 cover camera sits in front of the horse, ~35 degrees to its side, low
 at rider-chest height, looking back along the travelled path: plain
-dirt trail in the foreground, sleepers and rails glowing and snapping
-into place under the hooves, finished railway behind rising onto the
-trestle — one continuous line, the horse standing on it, hero ~40% of
-frame height, long red scarf streaming back over the rails, residents
-waving and pointing on both sides, wind tower ~45% on one side clear
-of the headline. Fifteen gallop moments were tried for the cover; the
-best three are in `preview/cover-a/b/c-768.jpg`.
+plain dirt trail ahead of the horse, finished sleepers and steel
+rails behind it rising onto the trestle — one continuous line, the
+horse standing on its track heading along it, long red scarf
+streaming back over the rails, residents waving and pointing on both
+sides, wind tower complete on one side clear of the headline.
 
 ## Rendering
 

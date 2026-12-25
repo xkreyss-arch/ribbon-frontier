@@ -132,7 +132,7 @@
   // The horse records trail points; each segment starts as dirt and, once
   // the rider is clear of it, converts to laid track (sleepers + rails).
   // The train may only run on converted track, at 3x horse speed.
-  var SEGMENT_UNITS = 2.4;
+  var SEGMENT_UNITS = 1.2; // dense enough that finished rails reach under the hooves
   function createTrack() { return { points: [], converted: 0, dirtLength: 0, railLength: 0 }; }
   function recordTrailPoint(track, x, z) {
     var pts = track.points;
