@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ribbon Frontier — Every Trail You Ride Becomes a Railway</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+<div id="vignette"></div>
+
+<header id="headline-banner">
+  <div id="game-title">RIBBON FRONTIER</div>
+  <div id="headline">EVERY TRAIL YOU RIDE<br>BECOMES A RAILWAY</div>
+</header>
+
+<section id="quest-card" class="panel" aria-label="Current quest">
+  <div id="quest-title">Medicine for the Clock</div>
+  <div id="quest-objective">Ride to Old Marta at the wind tower</div>
+  <div id="quest-reward">Reward: 40 silver &middot; 1 rail spike</div>
+</section>
+
+<section id="counters-panel" class="panel" aria-label="World counters">
+  <div id="counters"></div>
+</section>
+
+<section id="map-panel" class="panel" aria-label="Valley map">
+  <canvas id="minimap" width="284" height="228"></canvas>
+</section>
+
+<section id="travel-panel" class="panel" aria-label="Travel modes">
+  <div id="travel-icons">
+    <div class="travel-icon" id="travel-horse">HORSE</div>
+    <div class="travel-icon" id="travel-walk">WALK</div>
+    <div class="travel-icon" id="travel-train">TRAIN</div>
+    <div class="travel-icon" id="travel-canoe">CANOE</div>
+  </div>
+  <div id="mode-label">HORSE</div>
+</section>
+
+<section id="world-map" aria-label="World map and quest log">
+  <div id="world-map-title">RIBBON FRONTIER — 5 TOWNS &middot; 8 LANDMARKS &middot; 24 QUESTS &middot; 40 RESIDENTS</div>
+  <div id="world-map-body">
+    <canvas id="world-map-canvas" width="720" height="520"></canvas>
+    <div id="quest-log"></div>
+  </div>
+  <div id="world-map-foot">Gold = landmarks &middot; red ! = quest target &middot; amber line = your railway &middot; blue = river &middot; M close</div>
+</section>
+
+<section id="dialogue" aria-label="Dialogue">
+  <div id="dialogue-name">Ana Beltran</div>
+  <div id="dialogue-line"></div>
+  <div id="dialogue-meta"></div>
+</section>
+
+<div id="prompt"></div>
+<div id="toast"></div>
+<div id="controls-bar">
+  W ride &middot; A/D turn &middot; Shift gallop &middot; E mount/dismount &middot; R train (your track / trestle) &middot;
+  B canoe (at the river) &middot; F talk / accept quest &middot; M map &middot; drag look &middot; wheel zoom &middot; N new game
+</div>
+
+<script src="bundle.min.js"></script>
+</body>
+</html>

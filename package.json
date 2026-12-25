@@ -1,0 +1,16 @@
+{
+ "dependencies": {
+  "esbuild": "^0.24.0",
+  "three": "^0.170.0"
+ },
+ "description": "Ribbon Frontier \u2014 original open-world western built on the concept scene. Every trail you ride becomes a railway.",
+ "license": "MIT",
+ "name": "ribbon-frontier-v2",
+ "private": true,
+ "scripts": {
+  "build": "node tools/build.mjs",
+  "test": "node tests/run-tests.mjs"
+ },
+ "version": "2.0.0",
+ "type": "module"
+}

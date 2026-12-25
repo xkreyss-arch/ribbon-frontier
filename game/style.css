@@ -1,0 +1,82 @@
+/* Ribbon Frontier HUD — same parchment panels as the concept frame. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1608;
+  font-family: Georgia, 'DejaVu Serif', serif; color: #fbe8c4; }
+#stage, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(30,10,4,.5)); }
+.panel { position: absolute; background: rgba(36,19,10,.82); border: 2px solid #d6a45c;
+  border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+#headline-banner { position: absolute; top: 12px; left: 63.5%; transform: translateX(-50%);
+  width: 430px; text-align: center; pointer-events: none;
+  text-shadow: 0 3px 8px #000, 0 0 4px #000; }
+#game-title { font-size: 17px; letter-spacing: 8px; color: #ffc65c; }
+#headline { font-size: 27px; font-weight: bold; line-height: 1.15; color: #fff3d6; }
+#quest-card { left: 16px; top: 16px; width: 264px; padding: 10px 14px; }
+#quest-title { font-size: 19px; font-weight: bold; color: #ffc65c; line-height: 1.25; }
+#quest-objective { font-size: 16px; line-height: 1.35; margin-top: 2px; }
+#quest-reward { font-size: 14px; color: #9fe0c8; margin-top: 3px; }
+#counters-panel { right: 16px; top: 16px; width: 218px; padding: 10px 14px;
+  font-size: 18px; line-height: 1.5; }
+#counters b { color: #ffc65c; float: right; }
+#map-panel { left: 16px; bottom: 44px; padding: 0; overflow: hidden; }
+#minimap { display: block; }
+#travel-panel { right: 16px; bottom: 44px; padding: 8px 12px; text-align: center; }
+#travel-icons { display: flex; gap: 6px; }
+.travel-icon { border: 1px solid #d6a45c; border-radius: 5px; padding: 9px 8px;
+  font-size: 14px; color: #e8d3a8; }
+.travel-icon.active { background: #a8461f; color: #fff3d6; border-color: #ffc65c; }
+#mode-label { font-size: 12px; letter-spacing: 2px; color: #ffd9a0; margin-top: 6px; }
+#controls-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 9px;
+  font-size: 12px; color: #f3ddae; background: rgba(36,19,10,.72);
+  border: 1px solid rgba(214,164,92,.6); border-radius: 20px; padding: 5px 16px;
+  white-space: nowrap; text-shadow: 0 1px 3px #000; }
+#prompt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 120px;
+  font-size: 17px; font-weight: bold; color: #fff3d6; text-shadow: 0 2px 6px #000;
+  background: rgba(36,19,10,.66); border-radius: 8px; padding: 6px 18px; display: none; }
+#toast { position: absolute; left: 50%; transform: translateX(-50%); top: 128px;
+  font-size: 20px; font-weight: bold; color: #ffc65c; text-shadow: 0 2px 8px #000;
+  text-align: center; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#dialogue { position: absolute; left: 50%; transform: translateX(-50%); bottom: 54px;
+  width: min(620px, 72%); display: none; z-index: 6; padding: 14px 20px 12px;
+  background: rgba(36,19,10,.93); border: 2px solid #ffc65c; border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.7); }
+#dialogue-name { font-size: 21px; font-weight: bold; color: #ffc65c; letter-spacing: 1px; }
+#dialogue-line { font-size: 19px; line-height: 1.4; color: #fff3d6; margin-top: 4px; }
+#dialogue-meta { font-size: 14px; color: #9fe0c8; margin-top: 7px; }
+body.map-open #quest-card, body.map-open #counters-panel, body.map-open #headline-banner,
+body.map-open #map-panel, body.map-open #travel-panel, body.map-open #controls-bar { display: none !important; }
+body.demo #controls-bar, body.demo #prompt, body.demo #toast { display: none !important; }
+body.demo #map-panel, body.demo #travel-panel { bottom: 16px; }
+body.demo #mode-label { display: none; }
+#world-map { position: absolute; inset: 4% 6%; display: none; z-index: 5;
+  background: rgba(30,16,8,.96); border: 3px solid #d6a45c; border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.8); padding: 16px 20px; }
+#world-map-title { font-size: 20px; letter-spacing: 2px; color: #ffc65c;
+  text-align: center; font-weight: bold; }
+#world-map-body { display: flex; gap: 18px; margin-top: 12px; }
+#world-map-canvas { background: #e8d3a8; border-radius: 8px; }
+#quest-log { flex: 1; overflow-y: auto; max-height: 480px; font-size: 13px; line-height: 1.32; }
+#quest-log h3 { color: #ffc65c; margin: 4px 0 8px; font-size: 16px; }
+#quest-log .done { color: #9fe0c8; } #quest-log .active { color: #ffc65c; font-weight: bold; }
+#quest-log .open { color: #e8d3a8; }
+#world-map-foot { text-align: center; font-size: 13px; color: #c9a86a; margin-top: 10px; }
+@media (max-width: 900px) {
+  #headline-banner { width: 340px; } #headline { font-size: 20px; }
+  #quest-card { width: 190px; } #counters-panel { width: 160px; font-size: 14px; }
+  #controls-bar { display: none; }
+}
+@media (max-width: 900px) {
+  #minimap { width: 196px; height: 157px; }
+  #quest-card { width: 178px; padding: 8px 10px; }
+  #quest-title { font-size: 15px; } #quest-objective { font-size: 13px; }
+  #quest-reward { font-size: 11.5px; }
+  #counters-panel { width: 148px; font-size: 13.5px; padding: 8px 10px; }
+  #headline-banner { width: 300px; left: 54%; }
+  #game-title { font-size: 12px; letter-spacing: 5px; }
+  #headline { font-size: 18px; }
+  .travel-icon { padding: 6px 6px; font-size: 11.5px; }
+  #travel-panel { padding: 6px 8px; }
+  #dialogue { bottom: 44px; } #dialogue-line { font-size: 15.5px; }
+  #dialogue-name { font-size: 17px; }
+}
