@@ -26,12 +26,12 @@ const R = (a = 0, b = 1) => a + (b - a) * ((sd = (sd * 16807) % 2147483647) / 21
 
 // ---------- renderer / scene / camera (concept values) ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-let SUPER = params.get('quality') === 'low' ? 1 : 2; // 2x supersampling: 2560x1440 buffer at 1280x720, downscaled by the compositor
+let SUPER = (params.get('quality') === 'low' || params.get('quality') === 'fast') ? 1 : 2; // 2x supersampling: 2560x1440 buffer at 1280x720, downscaled by the compositor
 renderer.setPixelRatio(SUPER);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = params.get('quality') !== 'fast';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 
@@ -48,15 +48,15 @@ const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500)
 // residents reacting on both sides, wind tower beyond.
 const START_X = 0.3, START_Z = 7;
 const START_HEADING = Math.atan2(0.3 - 0, 7 - 2); // last track segment, due south
-const COVER_D = Number(params.get('coverD') || 12.2); // camera distance: hero ~40% of frame height
-const COVER_A = Number(params.get('coverA') || -35) * Math.PI / 180; // 35deg to the west side, in front: hero right, tower left clear of headline
-const COVER_LOOK_BACK = Number(params.get('coverLook') || 6); // look back along travelled path
-const COVER_LOOK_SIDE = Number(params.get('coverSide') || -3.2);
+const COVER_D = Number(params.get('coverD') || 12.5);
+const COVER_A = Number(params.get('coverA') || -37) * Math.PI / 180; // far to the side, in front: the transformation line runs as a giant diagonal from the foreground corner, under the hooves, to the trestle
+const COVER_LOOK_BACK = Number(params.get('coverLook') || 1.5);
+const COVER_LOOK_SIDE = Number(params.get('coverSide') || -3.6);
 function coverCamera(hx, hz, heading) {
   const a = heading + COVER_A;
-  cam.position.set(hx + Math.sin(a) * COVER_D, 2.75, hz + Math.cos(a) * COVER_D);
+  cam.position.set(hx + Math.sin(a) * COVER_D, 3.6, hz + Math.cos(a) * COVER_D);
   cam.lookAt(hx - Math.sin(heading) * COVER_LOOK_BACK + Math.cos(heading) * COVER_LOOK_SIDE,
-    2.35, hz - Math.cos(heading) * COVER_LOOK_BACK - Math.sin(heading) * COVER_LOOK_SIDE);
+    1.85, hz - Math.cos(heading) * COVER_LOOK_BACK - Math.sin(heading) * COVER_LOOK_SIDE);
 }
 coverCamera(START_X, START_Z, START_HEADING);
 
@@ -438,7 +438,7 @@ for (let t = 0; t < 5; t++) {
       const p = person(r.x, y, r.z, ry, { i, pose: 1 }, sc);
       mergeInto(p);
       walkers.push({ g: p, cx: r.x, cz: r.z, phase: R(0, 6.28), speed: R(0.25, 0.45) });
-    } else person(r.x, y, r.z, ry, { i, pose: t === 0 ? (i % 2 ? 2 : 5) : undefined }, townGroup);
+    } else person(r.x, y, r.z, ry, { i, pose: t === 0 ? [2, 5, 3, 4, 2, 1, 5, 3][i % 8] : undefined }, townGroup);
   });
   mergeInto(townGroup);
 }
@@ -451,7 +451,7 @@ for (let t = 0; t < 5; t++) {
    [7.6, 0, -24, -0.9], [-4.6, 0, -24, 1.2], [4.8, 0, -28, -1.0],
    [-5.4, 0, 8.5, 0.9], [5.6, 0, -16, -1.2], [-4.7, 0, -11, 1.15], [4.7, 0, -20, -1.05]
   ].forEach((p, i) => person(p[0], p[1], p[2], p[3],
-    { i: i + 40, pose: i % 2 ? 2 : 5 }, extras));
+    { i: i + 40, pose: [2, 3, 5, 4, 1, 2, 3, 5, 4, 2, 1, 5, 3, 2][i % 14] }, extras));
   mergeInto(extras);
 }
 // Market stalls, carts and barrels crowding both sides of the trail so
@@ -497,7 +497,7 @@ for (let t = 0; t < 5; t++) {
     contactDisc(0, 0.04, 0, 3.2, 4.4, g);
     colliders.push({ x, z, r: 1.7 });
   };
-  cart(-6.4, -11.5, 0.4); cart(6.6, -16.5, -0.5); cart(-6.6, 11, 0.2);
+  cart(-6.4, -11.5, 0.4); cart(6.6, -16.5, -0.5); cart(-9.2, 13, 0.2);
   for (const [x, z] of [[-5.8, 0.5], [5.7, -6], [-5.9, -21], [5.8, 9], [-6, -27], [6.1, -27.5]])
     for (let i = 0; i < 3; i++)
       cyl(0.3, 0.34, 0.82, wd, x + (i % 2) * 0.68, 0.41, z + Math.floor(i / 2) * 0.68, WORLD, 14);
@@ -587,7 +587,8 @@ const rider = new THREE.Group(); hero.add(rider);
   const rHead = add(new THREE.SphereGeometry(0.15, 24, 18), sk, 0, 2.74, 0.1, rider);
   rHead.scale.y = 1.12;
   for (const k of [-1, 1])
-    add(new THREE.SphereGeometry(0.017, 8, 6), M(0x140b07), k * 0.055, 2.77, 0.235, rider);
+    add(new THREE.SphereGeometry(0.024, 8, 6), M(0x140b07), k * 0.058, 2.77, 0.238, rider);
+  add(new THREE.ConeGeometry(0.032, 0.09, 8), sk, 0, 2.7, 0.26, rider).rotation.x = Math.PI / 2;
   add(new THREE.SphereGeometry(0.158, 20, 14, 0, 7, 0, 1.9), maneM, 0, 2.76, 0.07, rider);
   const hatM = M(0x6a4326, { roughness: 0.7 });
   const brim = new THREE.CylinderGeometry(0.37, 0.37, 0.028, 40, 1), bp = brim.attributes.position;
@@ -596,18 +597,18 @@ const rider = new THREE.Group(); hero.add(rider);
   add(brim, hatM, 0, 2.86, 0.1, rider);
   cyl(0.14, 0.175, 0.22, hatM, 0, 2.97, 0.1, rider, 24);
   cyl(0.178, 0.181, 0.055, leather, 0, 2.89, 0.1, rider, 24);
-  const red = M(0xe02318, { emissive: 0xa01008, emissiveIntensity: 0.62, roughness: 0.55, side: THREE.DoubleSide });
+  const red = M(0xb01a12, { emissive: 0x4a0804, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide });
   add(new THREE.TorusGeometry(0.13, 0.06, 10, 24), red, 0, 2.56, 0.09, rider).rotation.x = Math.PI / 2;
   // Long bright-red scarf: over 3 horse lengths (horse ~2.9 units,
   // scarf reaches z=-9.8 local, x1.12 hero scale = ~11 world units),
   // one smooth wave streaming back over the finished rails.
   const ribbonPts = [];
   for (let i = 0; i <= 10; i++) { const t = i / 10;
-    ribbonPts.push(new V(Math.sin(t * Math.PI) * 1.05, 2.57 + Math.sin(t * Math.PI * 1.3) * 0.62 - t * 0.55,
-      0.02 - t * 9.8)); }
+    ribbonPts.push(new V(Math.sin(t * Math.PI) * 0.45, 2.57 + Math.sin(t * Math.PI * 1.3) * 0.16 - t * 0.7,
+      0.02 - t * 4.9)); }
   const rc = new THREE.CatmullRomCurve3(ribbonPts), rpos = [], ruv = [], rix = [], RN = 140;
   for (let i = 0; i <= RN; i++) { const t = i / RN, q = rc.getPoint(t),
-      s = Math.sin(t * 6.5) * t * 0.16, ww = 0.3 * (1 - t * 0.4);
+      s = Math.sin(t * 6.5) * t * 0.1, ww = 0.19 * (1 - t * 0.35);
     rpos.push(q.x + s, q.y + ww / 2 + s * 0.5, q.z, q.x + s * 1.3, q.y - ww / 2 + s * 0.5, q.z);
     ruv.push(t, 0, t, 1);
     if (i < RN) { const a2 = i * 2; rix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); } }
@@ -625,7 +626,7 @@ walker.visible = false; mergeInto(walker);
 // ---------- elevated trestle railway (concept path) ----------
 const railPath = new THREE.CatmullRomCurve3(
   [[-1.3, 0.1, -3], [-0.4, 0.9, -8], [2.2, 2.8, -14], [4.6, 4.8, -22], [4.4, 6.4, -33],
-   [0, 7.2, -46], [-12, 7.6, -60], [-28, 8, -74], [-60, 8, -90], [-105, 9, -120]]
+   [0, 7.2, -46], [-12, 7.6, -60], [-28, 8, -74], [-58, 8, -86], [-84, 7, -82]]
     .map(a => new V(...a)));
 function railway(curve, n, glow, sup = true) {
   const S2 = t => { const d = curve.getTangentAt(t); return new V(-d.z, 0, d.x).normalize(); };
@@ -633,13 +634,13 @@ function railway(curve, n, glow, sup = true) {
   for (const k of [-1, 1]) { const pts = [];
     for (let i = 0; i <= 200; i++) { const t = i / 200;
       pts.push(curve.getPointAt(t).addScaledVector(S2(t), k * 0.72).add(new V(0, 0.14, 0))); }
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.06, 8), steel);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.09, 8), steel);
     if (glow) { const gp = pts.map(p => p.clone().add(new V(0, -0.1, 0))).filter((p, i) => i > 6 && i < 80);
       const gl = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 200, 0.035, 6),
         M(0xffc04a, { emissive: 0xffa21a, emissiveIntensity: 3.2 }));
       gl.castShadow = false; } }
   // Sleepers instanced; trestle bents merged with the static world.
-  const sleeper = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.11, 0.3), wd, n);
+  const sleeper = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.15, 0.42), wd, n);
   const o = new THREE.Object3D();
   for (let i = 0; i < n; i++) { const t = i / n, q = curve.getPointAt(t), s = S2(t), d = curve.getTangentAt(t);
     o.position.set(q.x, q.y + 0.03, q.z);
@@ -662,6 +663,67 @@ const farPath = new THREE.CatmullRomCurve3(
   [[90, 6, -95], [50, 9, -90], [15, 12, -100], [-30, 11, -120], [-90, 14, -135]]
     .map(a => new V(...a)));
 railway(farPath, 200, false);
+// East branch line: the railway visibly forks out of Ribbon Flats,
+// past Sunspike, to Juniper Wells -- the world branches in one frame.
+const branchPath = new THREE.CatmullRomCurve3(
+  [[9, 0.12, 7], [22, 0.2, -1], [40, 0.45, -15], [58, 0.7, -38],
+   [78, 0.9, -64], [87, 1, -84]].map(a => new V(...a)));
+railway(branchPath, 220, false, false);
+const branchLength = branchPath.getLength();
+// Dirt roads forking west to Copper Hollow and south-east to the
+// river ford, with hoofprint-dark packed earth.
+function dirtRoad(pts, hw) {
+  const pos = [], uv = [], ix = [];
+  pts.forEach((pt, i) => {
+    const q = pts[Math.min(i + 1, pts.length - 1)], pr = pts[Math.max(i - 1, 0)];
+    let dx = q[0] - pr[0], dz = q[1] - pr[1]; const len = Math.hypot(dx, dz) || 1;
+    dx /= len; dz /= len;
+    const y = W.terrainHeightAt(pt[0], pt[1]) + 0.04;
+    pos.push(pt[0] + dz * hw, y, pt[1] - dx * hw, pt[0] - dz * hw, y, pt[1] + dx * hw);
+    uv.push(0, i, 1, i);
+    if (i < pts.length - 1) { const a2 = i * 2; ix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(ix); g.computeVertexNormals();
+  const m = add(g, M(0x6e4426, { roughness: 1 }));
+  m.castShadow = false; return m;
+}
+dirtRoad([[-5, 4], [-22, -4], [-46, -26], [-70, -52], [-86, -72]], 2.1);
+dirtRoad([[3, 13], [16, 28], [34, 52], [40, 68], [62, 58], [88, 53]], 2.1);
+// Signpost at the fork south of town: three routes, readable at a glance.
+{
+  const g = new THREE.Group(); g.position.set(5.2, 0, 10.5); g.rotation.y = 0.35; WORLD.add(g);
+  cyl(0.09, 0.12, 3.4, wdD, 0, 1.7, 0, g);
+  sign('JUNIPER WELLS >', 2.6, 0.5, g, 0.7, 3.0, 0.06);
+  sign('SILTWATER FORD >', 2.6, 0.5, g, 0.7, 2.42, 0.06);
+  sign('< COPPER HOLLOW', 2.6, 0.5, g, -0.7, 1.84, 0.06);
+  contactDisc(0, 0.04, 0, 1.6, 1.6, g);
+  colliders.push({ x: 5.2, z: 10.5, r: 0.7 });
+}
+// Canyon gorge + stream passing under the trestle.
+{
+  const gorge = [[-34, -62], [-14, -50], [2, -41], [18, -34], [36, -25]];
+  dirtRoad(gorge, 5.2).material = M(0x4a2c1c, { roughness: 1, flatShading: true });
+  const pos = [], ix = [];
+  gorge.forEach((pt, i) => {
+    const q = gorge[Math.min(i + 1, gorge.length - 1)], pr = gorge[Math.max(i - 1, 0)];
+    let dx = q[0] - pr[0], dz = q[1] - pr[1]; const len = Math.hypot(dx, dz) || 1;
+    dx /= len; dz /= len;
+    pos.push(pt[0] + dz * 1.7, -0.55, pt[1] - dx * 1.7, pt[0] - dz * 1.7, -0.55, pt[1] + dx * 1.7);
+    if (i < gorge.length - 1) { const a2 = i * 2; ix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(ix); g.computeVertexNormals();
+  const stream = add(g, M(0x3d7f8c, { roughness: 0.25, metalness: 0.1,
+    emissive: 0x10333c, emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+  stream.castShadow = false;
+  for (const [x, z, sc2] of [[-10, -47, 2.6], [8, -38, 3.2], [22, -31, 2.4], [-22, -55, 3]])
+    add(new THREE.DodecahedronGeometry(sc2, 0), M(0x8a5438, { flatShading: true }),
+      x, W.terrainHeightAt(x, z) + sc2 * 0.25, z);
+}
 // Distant train running the far line (animated).
 const farTrain = new THREE.Group(); sc.add(farTrain);
 for (let i = 0; i < 4; i++) { const g = new THREE.Group();
@@ -868,6 +930,13 @@ const dust = (() => { const pos = [];
     map: dotTex, transparent: true, opacity: 0.55, depthWrite: false }));
   sc.add(p); return p; })();
 // Golden sparkles where dirt becomes rail (concept), repositioned live.
+const hoofDust = (() => { const pos = [];
+  for (let i = 0; i < 60; i++) pos.push(0, 0, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdca878, size: 0.34,
+    map: dotTex, transparent: true, opacity: 0, depthWrite: false }));
+  sc.add(p); return p; })();
 const sparkles = (() => { const pos = [];
   for (let i = 0; i < 90; i++) pos.push(R(-0.9, 0.9), R(0.05, 0.95) * R(), R(-0.45, 0.45));
   const g = new THREE.BufferGeometry();
@@ -903,7 +972,7 @@ composer.setSize(innerWidth * SUPER, innerHeight * SUPER);
 composer.addPass(new RenderPass(sc, cam));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.5, 0.95);
-if (params.get('quality') === 'low') bloomPass.enabled = false;
+if (params.get('quality') === 'low' || params.get('quality') === 'fast') bloomPass.enabled = false;
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 addEventListener('resize', () => {
@@ -915,12 +984,12 @@ addEventListener('resize', () => {
 // ---------- player's own trail -> railway rendering ----------
 const trackGroup = new THREE.Group(); sc.add(trackGroup);
 const sleeperMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(2.2, 0.11, 0.3), wd, 6000);
+  new THREE.BoxGeometry(2.75, 0.17, 0.44), wdD, 6000);
 sleeperMesh.castShadow = sleeperMesh.receiveShadow = true;
 sleeperMesh.count = 0; trackGroup.add(sleeperMesh);
 let railMeshes = [], dirtMesh = null;
-const steelMat = M(0x4a423c, { metalness: 0.92, roughness: 0.28 });
-const glowMat = M(0xffd76a, { emissive: 0xffa21a, emissiveIntensity: 3.4 }); // brightest thing in frame: the join
+const steelMat = M(0x9a8d7c, { metalness: 0.95, roughness: 0.2 }); // bright steel, reads at a glance
+const glowMat = M(0xffd76a, { emissive: 0xffa21a, emissiveIntensity: 2.6 }); // glow lives ONLY at the join, under the hooves
 const dirtTex = cv(128, 128, g => { const im = g.createImageData(128, 128);
   for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
     const u = x / 127, v = y / 127;
@@ -937,7 +1006,7 @@ function rebuildTrack(track, riderX, riderZ) {
   let si = 0;
   for (let i = 0; i < track.converted && i < pts.length - 1 && si < 6000; i++) {
     const a = pts[i], b = pts[i + 1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
-    o.position.set(mx, W.terrainHeightAt(mx, mz) + 0.09, mz);
+    o.position.set(mx, W.terrainHeightAt(mx, mz) + 0.13, mz);
     o.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), 0);
     o.updateMatrix(); sleeperMesh.setMatrixAt(si++, o.matrix);
   }
@@ -946,23 +1015,41 @@ function rebuildTrack(track, riderX, riderZ) {
   railMeshes = [];
   if (track.converted >= 2) {
     const conv = pts.slice(0, track.converted + 1);
+    // Gravel ballast bed: the finished railway is a wide, pale band
+    // that reads as one giant line from foreground to trestle.
+    {
+      const pos = [], ix = [];
+      conv.forEach((pt, i) => {
+        const q = conv[Math.min(i + 1, conv.length - 1)], pr = conv[Math.max(i - 1, 0)];
+        let dx = q.x - pr.x, dz = q.z - pr.z; const len = Math.hypot(dx, dz) || 1;
+        dx /= len; dz /= len;
+        const y = W.terrainHeightAt(pt.x, pt.z) + 0.045;
+        pos.push(pt.x + dz * 1.85, y, pt.z - dx * 1.85, pt.x - dz * 1.85, y, pt.z + dx * 1.85);
+        if (i < conv.length - 1) { const a2 = i * 2; ix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); }
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(ix); g.computeVertexNormals();
+      const bed = new THREE.Mesh(g, M(0xb39b78, { roughness: 1 }));
+      bed.receiveShadow = true; trackGroup.add(bed); railMeshes.push(bed);
+    }
     for (const k of [-1, 1]) {
       const rp = conv.map((p, i) => {
         const q = conv[Math.min(i + 1, conv.length - 1)], pr = conv[Math.max(i - 1, 0)];
         let dx = q.x - pr.x, dz = q.z - pr.z; const len = Math.hypot(dx, dz) || 1;
         dx /= len; dz /= len;
-        return new V(p.x - dz * k * 0.72, W.terrainHeightAt(p.x, p.z) + 0.2, p.z + dx * k * 0.72);
+        return new V(p.x - dz * k * 0.72, W.terrainHeightAt(p.x, p.z) + 0.27, p.z + dx * k * 0.72);
       });
       const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), Math.max(24, rp.length * 6), 0.06, 8),
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), Math.max(24, rp.length * 6), 0.095, 8),
         steelMat);
       tube.castShadow = tube.receiveShadow = true;
       trackGroup.add(tube); railMeshes.push(tube);
       // Glowing join at the conversion front, under the hooves.
-      const gp = rp.slice(-5); // glow only at the join
+      const gp = rp.slice(-2); // glow only at the join: one short bright seam
       if (gp.length > 2) {
         const glow = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, 0.05, 8), glowMat);
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 24, 0.07, 8), glowMat);
         trackGroup.add(glow); railMeshes.push(glow);
       }
     }
@@ -1009,7 +1096,7 @@ function rebuildTrack(track, riderX, riderZ) {
     const q = pts[Math.min(i + 1, pts.length - 1)], pr = pts[Math.max(i - 1, 0)];
     let dx = q[0] - pr[0], dz = q[1] - pr[1]; const len = Math.hypot(dx, dz) || 1;
     dx /= len; dz /= len;
-    const y = W.terrainHeightAt(p[0], p[1]) + 0.025, hw = 1.45;
+    const y = W.terrainHeightAt(p[0], p[1]) + 0.025, hw = 2.35;
     pos.push(p[0] + dz * hw, y, p[1] - dx * hw, p[0] - dz * hw, y, p[1] + dx * hw);
     uv.push(0, i / (pts.length - 1), 1, i / (pts.length - 1));
     if (i < pts.length - 1) { const a2 = i * 2; ix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); }
@@ -1020,6 +1107,22 @@ function rebuildTrack(track, riderX, riderZ) {
   g.setIndex(ix); g.computeVertexNormals();
   const trail = new THREE.Mesh(g, dirtMat);
   trail.receiveShadow = true; trail.renderOrder = 1; sc.add(trail);
+  // Hoofprints down the middle of the dirt stage: paired dark prints
+  // the eye follows straight to the horse and the join under it.
+  const print = new THREE.InstancedMesh(new THREE.CircleGeometry(0.17, 10),
+    new THREE.MeshBasicMaterial({ color: 0x3a2010, transparent: true, opacity: 0.55, depthWrite: false }), 90);
+  const o = new THREE.Object3D(); let pi = 0;
+  const curve = new THREE.CatmullRomCurve3(pts.map(pt => new V(pt[0], 0, pt[1])));
+  for (let i = 0; i < 45 && pi < 90; i++) {
+    const t = i / 45, q = curve.getPoint(t), tg = curve.getTangent(t);
+    for (const k of [-1, 1]) {
+      o.position.set(q.x - tg.z * k * 0.34, W.terrainHeightAt(q.x, q.z) + 0.055, q.z + tg.x * k * 0.34);
+      o.rotation.set(-Math.PI / 2, 0, Math.atan2(tg.x, tg.z) + (i % 2 ? 0.15 : -0.15));
+      o.scale.set(0.75, 1.25, 1); o.updateMatrix();
+      print.setMatrixAt(pi++, o.matrix);
+    }
+  }
+  print.count = pi; print.renderOrder = 2; sc.add(print);
 }
 // Sleepers flying into place at the conversion join: a few timbers
 // hover, tilt and snap down under the hooves in a loop while the
@@ -1027,14 +1130,14 @@ function rebuildTrack(track, riderX, riderZ) {
 const joinFX = new THREE.Group(); sc.add(joinFX);
 const flyingSleepers = [];
 {
-  const hotWood = M(0x7a4a22, { emissive: 0xff8a1a, emissiveIntensity: 0.22, roughness: 0.75 });
+  const hotWood = M(0x6e4520, { emissive: 0xff8a1a, emissiveIntensity: 0.08, roughness: 0.8 });
   for (let i = 0; i < 3; i++) {
-    const s = box(2.15, 0.12, 0.32, hotWood, 0, 0, 0, joinFX, 0.02);
+    const s = box(2.7, 0.16, 0.42, hotWood, 0, 0, 0, joinFX, 0.02);
     s.castShadow = false;
     flyingSleepers.push({ mesh: s, phase: i / 3 });
   }
   for (const k of [-1, 1]) { // glowing rail stubs reaching for the hooves
-    const stub = cyl(0.045, 0.045, 4.5, glowMat, k * 0.72, 0.22, -0.8, joinFX, 8);
+    const stub = cyl(0.06, 0.06, 2.2, glowMat, k * 0.72, 0.26, -0.4, joinFX, 8);
     stub.rotation.x = Math.PI / 2; stub.castShadow = false;
   }
 }
@@ -1044,17 +1147,18 @@ function updateJoinFX(time, moving) {
   if (!front) { joinFX.visible = false; return; }
   joinFX.visible = true;
   const heading = state.horseHeading;
-  joinFX.position.set(front.x, W.terrainHeightAt(front.x, front.z), front.z);
+  // The change point sits exactly under the horse, not behind it.
+  joinFX.position.set(state.horseX, W.terrainHeightAt(state.horseX, state.horseZ), state.horseZ);
   joinFX.rotation.y = heading;
   for (const f of flyingSleepers) {
     const t = (time * 0.9 + f.phase) % 1; // 0 = airborne ahead, 1 = snapped down behind
-    const along = 2.6 - t * 5.2;
+    const along = 1.7 - t * 3.6;
     f.mesh.position.set(Math.sin(f.phase * 9) * 0.3 * (1 - t),
-      0.12 + Math.sin(t * Math.PI) * (moving ? 0.55 : 0.3), along);
+      0.14 + Math.sin(t * Math.PI) * (moving ? 0.4 : 0.22), along);
     f.mesh.rotation.set((1 - t) * 0.7, (1 - t) * 0.55, (1 - t) * 0.4);
   }
-  rim.position.set(front.x, W.terrainHeightAt(front.x, front.z) + 1.1, front.z);
-  rim.intensity = moving ? 16 : 8;
+  rim.position.set(state.horseX, W.terrainHeightAt(state.horseX, state.horseZ) + 1.1, state.horseZ);
+  rim.intensity = moving ? 9 : 5;
 }
 // ---------- player's train (runs on converted track + the trestle line) ----------
 const train = new THREE.Group(); train.visible = false; sc.add(train);
@@ -1086,6 +1190,19 @@ const train = new THREE.Group(); train.visible = false; sc.add(train);
   contactDisc(0, 0.05, -5, 3.4, 17, train);
   mergeInto(train);
 }
+// Ambient locomotive working the trestle line, steam up: the railway
+// is alive in the cover frame, not an empty bridge. Same model as the
+// player's train (cloned merged meshes), running the trestle curve.
+const trestleTrain = train.clone();
+trestleTrain.visible = true; sc.add(trestleTrain);
+let trestleTrainS = 0, trestleTrainDir = 1;
+const steamPts = (() => { const pos = [];
+  for (let i = 0; i < 70; i++) pos.push(0, i * 0.14, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf6ead8, size: 1.35,
+    map: dotTex, transparent: true, opacity: 0.62, depthWrite: false }));
+  sc.add(p); return p; })();
 // ---------- canoe (river-constrained) ----------
 const canoe = new THREE.Group(); sc.add(canoe);
 {
@@ -1136,13 +1253,25 @@ function seedTrackTo(endX, endZ) {
     for (let k = i === 0 ? 0 : 1; k <= steps; k++)
       S.recordTrailPoint(state.track, ax + (bx - ax) * k / steps, az + (bz - az) * k / steps);
   }
-  S.convertTrail(state.track, endX, endZ, 1.2); // join under the hooves
+  S.convertTrail(state.track, endX, endZ, 0.6); // join under the hooves
   rebuildTrack(state.track, endX, endZ);
 }
 function seedArrival() {
+  // Mid-game opening, honestly: you are the courier returning to a
+  // valley you have already stitched. Six quests are completed through
+  // the real accept/complete flow (silver and spikes really earned),
+  // three towns reached, and Medicine for the Clock is under way.
   seedTrackTo(state.x, state.z);
-  S.markNear(state.counters, state.x, state.z); // Ribbon Flats visited
+  for (const [x, z] of [[0, -14], [-88, -78], [92, 52], [-52, -34], [40, 74]])
+    S.markNear(state.counters, x, z);
   state.counters.landmarksFound['wind-tower'] = true; // tower in plain sight
+  for (const id of ['q20', 'q09', 'q10', 'q02', 'q15', 'q16']) {
+    const q = S.questById(id);
+    if (S.acceptQuest(state.quests, id, 0))
+      S.tryCompleteQuest(state.quests, q.to.x, q.to.z, 5,
+        { radius: 11, trackOk: true, ignorePar: true });
+  }
+  S.acceptQuest(state.quests, 'q01', 0); // Medicine for the Clock, under way
 }
 function saveGame() {
   if (DEMO) return;
@@ -1189,6 +1318,19 @@ function questFocus() { // where the gold marker sits
   if (next) return { x: next.from.x, z: next.from.z, quest: next, kind: 'giver' };
   return null;
 }
+// Towns linked = towns the real rail geometry reaches (trestle line,
+// east branch, your converted track); network km = their true lengths.
+function railNetwork() {
+  const pts = [];
+  for (let i = 0; i <= 40; i++) { const q = railPath.getPointAt(i / 40); pts.push([q.x, q.z]); }
+  for (let i = 0; i <= 40; i++) { const q = branchPath.getPointAt(i / 40); pts.push([q.x, q.z]); }
+  state.track.points.slice(0, state.track.converted + 1).forEach(pt => pts.push([pt.x, pt.z]));
+  const linked = W.TOWNS.filter(t =>
+    pts.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 34)).length;
+  const km = (railPath.getLength() + branchLength + state.track.railLength) *
+    W.METRES_PER_UNIT / 1000;
+  return { linked, km };
+}
 let hudCache = '';
 function updateHUD() {
   const c = S.counterSummary(state.counters, state.quests, state.track);
@@ -1197,14 +1339,14 @@ function updateHUD() {
     focus ? focus.quest.id + focus.kind : '', state.mode].join('|');
   if (key === hudCache) return;
   hudCache = key;
+  const net = railNetwork();
   $('counters').innerHTML =
-    `Towns <b>${c.towns}/${c.townsTotal}</b><br>Quests <b>${c.quests}/${c.questsTotal}</b><br>` +
-    `Landmarks <b>${c.landmarks}/${c.landmarksTotal}</b><br>Track laid <b>${c.trackKm.toFixed(1)} km</b>`;
+    `<b>${net.linked}/${c.townsTotal}</b> towns linked · <b>${net.km.toFixed(1)} km</b> rail · <b>${c.quests}/${c.questsTotal}</b> quests`;
   if (focus) {
     const q = focus.quest;
-    $('quest-title').textContent = q.title;
+    $('quest-title').textContent = '★ ' + q.title;
     $('quest-objective').textContent = focus.kind === 'giver'
-      ? `Talk to ${q.giver}` : q.blurb;
+      ? `→ talk to ${q.giver}` : `→ ${q.to.label}`;
     $('quest-reward').textContent =
       `Reward: ${q.rewardSilver} silver · ${q.rewardSpikes} rail spike${q.rewardSpikes > 1 ? 's' : ''}`;
   } else {
@@ -1231,16 +1373,19 @@ function drawMap(ctx, w, h, big) {
   W.RIVER.forEach(([x, z], i) => i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)));
   ctx.stroke();
   // The elevated trestle line, pale dashed.
-  ctx.strokeStyle = 'rgba(232,211,168,.5)'; ctx.lineWidth = big ? 3 : 2;
-  ctx.setLineDash([6, 5]); ctx.beginPath();
-  [[-1,-3],[-0.4,-8],[2.2,-14],[4.6,-22],[4.4,-33],[0,-46],[-12,-60],[-28,-74],[-60,-90]]
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#e8d3a8'; ctx.lineWidth = big ? 6 : 5; ctx.beginPath();
+  [[-1,-3],[-0.4,-8],[2.2,-14],[4.6,-22],[4.4,-33],[0,-46],[-12,-60],[-28,-74],[-58,-86],[-84,-82]]
     .forEach(([x, z], i) => i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)));
-  ctx.stroke(); ctx.setLineDash([]);
+  ctx.stroke(); ctx.beginPath(); // east branch to Juniper Wells
+  [[9,7],[22,-1],[40,-15],[58,-38],[78,-64],[87,-84]]
+    .forEach(([x, z], i) => i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)));
+  ctx.stroke();
   // Your laid railway: thick and glowing, with a bright core.
   if (state.track.points.length > 1) {
     const conv = state.track.points.slice(0, state.track.converted + 1);
     ctx.save();
-    ctx.strokeStyle = '#ffb63a'; ctx.lineWidth = big ? 7 : 6;
+    ctx.strokeStyle = '#ffb63a'; ctx.lineWidth = big ? 8 : 7;
     ctx.shadowColor = '#ffa21a'; ctx.shadowBlur = big ? 12 : 9;
     ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath();
     conv.forEach((p, i) => i ? ctx.lineTo(X(p.x), Y(p.z)) : ctx.moveTo(X(p.x), Y(p.z)));
@@ -1259,7 +1404,8 @@ function drawMap(ctx, w, h, big) {
     ctx.setLineDash([]); ctx.restore();
   }
   ctx.fillStyle = '#ffc93c';
-  W.LANDMARKS.forEach(l => { ctx.beginPath(); const x = X(l.x), y = Y(l.z);
+  W.LANDMARKS.forEach(l => { if (!big && l.id !== 'wind-tower') return;
+    ctx.beginPath(); const x = X(l.x), y = Y(l.z);
     ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y + 6); ctx.lineTo(x - 6, y + 6);
     ctx.closePath(); ctx.fill();
     if (big) { ctx.fillStyle = '#ffd9a0'; ctx.font = '11px Georgia';
@@ -1269,6 +1415,7 @@ function drawMap(ctx, w, h, big) {
     ctx.strokeStyle = '#3a2314'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 6, y - 6, 12, 12);
     ctx.fillStyle = '#fff3d6'; ctx.font = `bold ${big ? 14 : 11.5}px Georgia`;
     ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
+    if (!big && t.id !== 'ribbon-flats' && t.id !== 'juniper-wells') { ctx.shadowBlur = 0; return; }
     const label = big ? t.name : t.name.replace(' Camp', '');
     if (x > w - (big ? 170 : 118)) { ctx.textAlign = 'right'; ctx.fillText(label, x - 10, y + 4); ctx.textAlign = 'left'; }
     else ctx.fillText(label, x + 10, y + 4);
@@ -1428,7 +1575,11 @@ function talk() {
     }
     return;
   }
-  if (state.quests.activeId) return;
+  if (state.quests.activeId) {
+    const q = S.questById(state.quests.activeId);
+    if (Math.hypot(state.x - q.from.x, state.z - q.from.z) < 7) showDialogue(q, true);
+    return;
+  }
   const q = nextQuest(); if (!q) return;
   if (Math.hypot(state.x - q.from.x, state.z - q.from.z) < 7) showDialogue(q, false);
 }
@@ -1493,7 +1644,7 @@ function update(dt) {
       if (Math.abs(state.speed) > 2) {
         if (S.recordTrailPoint(state.track, state.x, state.z)) trackDirty = true;
         const before = state.track.converted;
-        S.convertTrail(state.track, state.x, state.z, 2.0); // join stays at the hooves
+        S.convertTrail(state.track, state.x, state.z, 0.6); // join stays at the hooves
         if (state.track.converted !== before) { trackDirty = true; hudCache = ''; }
       }
     }
@@ -1572,7 +1723,7 @@ function update(dt) {
   const bob = (Math.sin(state.time * 9) * 0.5 - 0.5) * 0.05 * bobAmp;
   hero.position.set(state.horseX, W.terrainHeightAt(state.horseX, state.horseZ) + bob, state.horseZ);
   hero.rotation.y = state.horseHeading; // every frame: heading = travel direction
-  hero.rotation.x = Math.sin(state.time * 9 + 1) * 0.03 * bobAmp;
+  hero.rotation.x = Math.sin(state.time * 9 + 1) * 0.055 * bobAmp; // gallop rock
   rider.rotation.x = -hero.rotation.x; // rider stays upright
   if (state.mode === 'walk') {
     const wb = Math.abs(state.speed) > 0.3 ? Math.abs(Math.sin(state.time * 8)) * 0.06 : 0;
@@ -1604,12 +1755,42 @@ function update(dt) {
     farTrain.position.set(p.x, p.y + 0.7, p.z);
     farTrain.rotation.y = Math.atan2(tg.x * farDir, tg.z * farDir) + Math.PI / 2;
     smokePts.position.set(p.x, p.y + 3.4, p.z); }
+  // Trestle locomotive: ping-pongs the elevated line, steam trailing.
+  trestleTrainS += trestleTrainDir * dt * (DEMO === 'cover' ? 0.6 : 9);
+  if (trestleTrainS > trestleLength * 0.72) trestleTrainDir = -1;
+  if (trestleTrainS < trestleLength * 0.16) trestleTrainDir = 1;
+  { const p = trestlePointAt(trestleTrainS);
+    trestleTrain.position.set(p.x, p.y + 0.28, p.z);
+    trestleTrain.rotation.y = p.heading + (trestleTrainDir < 0 ? Math.PI : 0);
+    const back = trestleTrainDir;
+    steamPts.position.set(p.x + Math.sin(p.heading) * 1.9 * back,
+      p.y + 3.1, p.z + Math.cos(p.heading) * 1.9 * back);
+    const pos = steamPts.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = ((state.time * 0.55 + i / pos.count) % 1);
+      pos.setXYZ(i, Math.sin(i * 7.3) * t * 1.6 - Math.sin(p.heading) * back * t * 5,
+        t * 6.5, Math.cos(i * 5.1) * t * 1.6 - Math.cos(p.heading) * back * t * 5);
+    }
+    pos.needsUpdate = true; }
   birds.position.x = Math.sin(state.time * 0.05) * 6;
   birds.position.y = Math.sin(state.time * 0.4) * 0.6;
   dust.rotation.y = state.time * 0.01;
   sparkles.rotation.y = state.horseHeading; // oriented across the track at the join, never wandering
-  sparkles.material.opacity = 0.85 + Math.sin(state.time * 5) * 0.15;
-  sparkles.scale.setScalar(1.35);
+  sparkles.material.opacity = 0.7 + Math.sin(state.time * 5) * 0.15;
+  sparkles.scale.setScalar(1.0);
+  // Small dust puffs kicked from the hooves at gallop (never blobs).
+  { const pos = hoofDust.geometry.attributes.position;
+    const gallop = state.mode === 'horse' ? Math.min(1, Math.abs(state.speed) / 18) : 0;
+    hoofDust.material.opacity = 0.42 * gallop;
+    for (let i = 0; i < pos.count; i++) {
+      const t = (state.time * 1.7 + i / pos.count) % 1;
+      const bx = state.horseX - Math.sin(state.horseHeading) * (1 + t * 3.4);
+      const bz = state.horseZ - Math.cos(state.horseHeading) * (1 + t * 3.4);
+      pos.setXYZ(i, bx + Math.sin(i * 9.7) * (0.25 + t * 0.7),
+        W.terrainHeightAt(bx, bz) + 0.15 + t * 0.85,
+        bz + Math.cos(i * 7.9) * (0.25 + t * 0.7));
+    }
+    pos.needsUpdate = true; }
   updateJoinFX(state.time, Math.abs(state.speed) > 2);
   marker.position.y += Math.sin(state.time * 3) * dt * 0.35;
   for (const wk of walkers) {
@@ -1652,6 +1833,7 @@ if (DEMO === 'cover') {
   state.speed = S.SPEEDS.horse * 1.65; // full gallop
   seedTrackTo(state.x, state.z);
   S.markNear(state.counters, state.x, state.z);
+  trestleTrainS = trestleLength * 0.23; trestleTrainDir = 1;
   setMode('horse');
 } else if (DEMO === 'town') {
   // Walking up to quest giver Ana Beltran and talking to her: the

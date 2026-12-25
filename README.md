@@ -13,13 +13,21 @@ world. All names, characters, towns and art are original and generated
 in code. No commercial game's names, characters, art, music or levels
 are used.
 
-You are the ribbon rider of a sunset valley: gallop your horse out of
-Ribbon Flats and the dirt trail behind you converts, segment by segment,
-into sleepers and steel rails. Board your own train and run that track
-back at three times horse speed, or ride the elevated trestle line
-out of town — the train only goes where rails already run. Walk the boardwalks, talk to forty residents, paddle a
-canoe down the river to the waterwheel, and stitch all five towns
-together with track of your own making.
+You are the ribbon rider of a sunset valley, returning mid-game to a
+valley you have already stitched: three of five towns are linked by
+3.1 km of rail, six of twenty-four quests are done, and Medicine for
+the Clock is under way. Gallop your horse out of Ribbon Flats and the
+dirt trail under its hooves converts, segment by segment, into
+sleepers and steel rails — hoofprints in the foreground, the glowing
+join exactly under the horse, finished railway rising onto the trestle
+behind, where a locomotive works the elevated line with steam up. An
+east branch forks past the signpost to Juniper Wells; dirt roads fork
+west to Copper Hollow and south-east to the river ford. Board your own
+train and run that track back at three times horse speed, or ride the
+trestle line out of town — the train only goes where rails already
+run. Walk the boardwalks, talk to forty residents, paddle a canoe
+down the river to the waterwheel, and stitch all five towns together
+with track of your own making.
 
 ## The world (all numbers are real data, asserted by the tests)
 
@@ -45,10 +53,13 @@ together with track of your own making.
   and targets carry a gold marker.
 - **Save** — position, mode, quests, counters and your whole track
   autosave to localStorage and reload on return. N starts a new game.
-- **HUD numbers are live** — towns visited, quests done, landmarks
-  found and kilometres of track laid come from the same systems the
-  Node tests assert; nothing is a placeholder. The minimap draws the
-  real river, towns, landmarks, your railway and the quest marker.
+- **HUD numbers are live and small** — one quest line, one counters
+  line (towns linked by real rail geometry, rail-network kilometres,
+  quests done), a small minimap with thick routes, and travel pills;
+  together under 20% of the frame. Every number comes from the same
+  systems the Node tests assert; nothing is a placeholder, and the
+  opening state is a real save-shaped mid-game state (six quests
+  completed through the accept/complete flow, silver really earned).
 
 ## Play
 

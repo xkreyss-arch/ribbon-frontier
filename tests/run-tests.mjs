@@ -169,4 +169,19 @@ check('geography matches the concept street and cover cast', () => {
   assert.ok(Math.abs(world.terrainHeightAt(0.15, 3.1)) < 0.2);
 });
 
+check('mid-game opening: six quests done, seventh under way, via real flow', () => {
+  const qs = sys.createQuestState();
+  for (const id of ['q20', 'q09', 'q10', 'q02', 'q15', 'q16']) {
+    const q = sys.questById(id);
+    assert.equal(sys.acceptQuest(qs, id, 0), true, id);
+    const res = sys.tryCompleteQuest(qs, q.to.x, q.to.z, 5,
+      { radius: 11, trackOk: true, ignorePar: true });
+    assert.ok(res && !res.failed, id);
+  }
+  assert.equal(qs.completed, 6);
+  assert.ok(qs.silver > 300 && qs.spikes >= 10);
+  assert.equal(sys.acceptQuest(qs, 'q01', 0), true);
+  assert.equal(qs.activeId, 'q01');
+});
+
 console.log(`\n${passed} tests passed`);
