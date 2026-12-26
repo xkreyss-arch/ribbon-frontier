@@ -16,8 +16,10 @@ let towerWheel;
       beam(new V(x2 * a, y0, z2 * a), new V(x1 * b, y1, z1 * b), 0.11, wdD, g); }
     box(b * 2 + 1.6, 0.35, b * 2 + 1.6, wd, 0, y1, 0, g);
     for (let k = -b; k <= b; k += b / 2) box(0.3, 0.4, 0.3, glass, k, y1 + 0.55, b + 0.7, g); }
-  box(12.5, 0.7, 12.5, M(0x8a6a4e, { roughness: 0.95 }), 0, 0.35, 0, g, 0.08); // stone plinth
-  box(10.5, 0.5, 10.5, M(0x9a7a58, { roughness: 0.95 }), 0, 0.85, 0, g, 0.08);
+  // Timber-deck plinth: plank grain at deck scale, never a flat slab.
+  box(12.5, 0.7, 12.5, M(0xa8835e, { map: wd.map, roughness: 0.95 }), 0, 0.35, 0, g, 0.08);
+  box(10.5, 0.5, 10.5, M(0xbd9868, { map: wd.map, roughness: 0.95 }), 0, 0.85, 0, g, 0.08);
+  box(13.1, 0.22, 13.1, wdD, 0, 0.72, 0, g, 0.04); // dark deck rim breaks the edge
   for (const [lx, lz] of [[5.6, 5.6], [-5.6, 5.6], [5.6, -5.6], [-5.6, -5.6]]) {
     cyl(0.09, 0.11, 2.6, wdD, lx, 1.9, lz, g);
     box(0.42, 0.55, 0.42, glass, lx, 3.4, lz, g); }

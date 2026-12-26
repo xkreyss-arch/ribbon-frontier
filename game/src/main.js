@@ -295,13 +295,13 @@ function update(dt) {
   }
   if (state.mode === 'train') {
     if (state.trainLine === 'trestle') {
-      const p = trestlePointAt(state.trainS);
-      train.position.set(p.x, p.y + 0.28, p.z);
-      train.rotation.y = p.heading;
+      placeTrainUnits(train, s => { const p = trestlePointAt(s);
+        return { x: p.x, y: p.y + 0.28, z: p.z, heading: p.heading }; },
+        state.trainS, 1, 1);
     } else {
-      const p = S.trackPointAt(state.track, state.trainS);
-      if (p) { train.position.set(p.x, W.terrainHeightAt(p.x, p.z) + 0.28, p.z);
-        train.rotation.y = p.heading; }
+      placeTrainUnits(train, s => { const p = S.trackPointAt(state.track, s);
+        return p && { x: p.x, y: W.terrainHeightAt(p.x, p.z) + 0.28,
+          z: p.z, heading: p.heading }; }, state.trainS, 1, 1);
     }
   }
   { const p = riverAt(state.canoeS, state.canoeLat);
@@ -326,11 +326,12 @@ function update(dt) {
     const p = trestlePointAt(sArc);
     const tg = railPath.getTangentAt(Math.max(0, Math.min(1, sArc / trestleLength)));
     ambientTrain.visible = !(state.mode === 'train' && state.trainLine === 'trestle');
-    ambientTrain.position.set(p.x, p.y + 0.28, p.z);
-    ambientTrain.rotation.y = Math.atan2(tg.x * dir, tg.z * dir);
+    placeTrainUnits(ambientTrain, s => { const q = trestlePointAt(s);
+      return { x: q.x, y: q.y + 0.28, z: q.z, heading: q.heading }; },
+      sArc, dir, 1.22);
     trainSteam.visible = ambientTrain.visible;
     trainSteam.position.set(p.x + tg.x * dir * 1.9, p.y + 3.1, p.z + tg.z * dir * 1.9);
-    trainSteam.rotation.y = ambientTrain.rotation.y;
+    trainSteam.rotation.y = Math.atan2(tg.x * dir, tg.z * dir);
     trainSteam.material.opacity = 0.34 + Math.sin(state.time * 6) * 0.08;
   }
   // Ambient river canoe paddling the Siltwater loop.
@@ -466,7 +467,11 @@ if (DEMO === 'cover') {
   setMode('horse');
 } else if (DEMO === 'town') {
   // Walking up to quest giver Ana Beltran and talking to her: the
-  // autopilot uses the real talk() flow, dialogue panel open.
+  // autopilot uses the real talk() flow, dialogue panel open. The
+  // moment is picked so the ambient trestle train has already crossed
+  // behind town (whole train on the far curve, no car looming over
+  // the street); every system still runs live from this clock.
+  state.time = 4.6;
   state.horseX = START_X; state.horseZ = START_Z; state.horseHeading = START_HEADING;
   state.x = 3.6; state.z = -0.6; state.heading = Math.atan2(5.4 - 3.6, -2.6 + 0.6);
   setMode('walk');
@@ -555,8 +560,9 @@ function frame() {
   const cover2Measure = {
     towerBase: proj(-14, 0, -44), towerTip: proj(-14, 36.8, -44),
     towerWheel: proj(-11.71, 18.3, -37.75),
-    ambientTrain: proj(ambientTrain.position.x, ambientTrain.position.y + 1.5,
-      ambientTrain.position.z),
+    ambientTrain: proj(ambientTrain.userData.units[0].position.x,
+      ambientTrain.userData.units[0].position.y + 1.5,
+      ambientTrain.userData.units[0].position.z),
     ambientCanoe: proj(ambientCanoe.position.x, ambientCanoe.position.y + 0.8,
       ambientCanoe.position.z),
     copperHollow: proj(-72, 4, -58), copperHeadframe: proj(-86, 28, -72),
