@@ -63,8 +63,12 @@ const TOWN_SIGNS = [
 for (let t = 1; t < 5; t++) {
   const town = W.TOWNS[t], signs = TOWN_SIGNS[t];
   for (let i = 0; i < 3; i++) {
-    house(town.x - 11, town.z + 8 - i * 8, Math.PI / 2, signs[i], i + t);
-    house(town.x + 11, town.z + 4 - i * 8, -Math.PI / 2, signs[i + 3], i + t + 2);
+    // Outlying towns built a touch larger so their roofs still read
+    // as a town from across the valley.
+    house(town.x - 11, town.z + 8 - i * 8, Math.PI / 2, signs[i], i + t)
+      .scale.setScalar(1.25);
+    house(town.x + 11, town.z + 4 - i * 8, -Math.PI / 2, signs[i + 3], i + t + 2)
+      .scale.setScalar(1.25);
   }
   // Town well / notice board at the street centre.
   cyl(0.9, 1.0, 0.9, M(0x8a7a68), town.x, W.terrainHeightAt(town.x, town.z) + 0.45, town.z);
@@ -98,9 +102,10 @@ for (let t = 1; t < 5; t++) {
     contactDisc(0, 0.04, 0, 4.6, 3.6, g);
     colliders.push({ x, z, r: 2.1 });
   };
+  // South end of the street stays open: the gallop line out of town
+  // and the cover frame carry no foreground clutter.
   stall(-7.0, -5.5, Math.PI / 2, 0); stall(7.2, -10.5, -Math.PI / 2, 1);
-  stall(-7.2, -17, Math.PI / 2, 2); stall(7.0, 2.5, -Math.PI / 2, 0);
-  stall(-7.4, 6.5, Math.PI / 2, 1); stall(7.4, -22, -Math.PI / 2, 2);
+  stall(-7.2, -17, Math.PI / 2, 2); stall(7.4, -22, -Math.PI / 2, 2);
   // Hand carts + barrel clusters along both edges of the dirt.
   const cart = (x, z, ry) => {
     const g = new THREE.Group(); g.position.set(x, W.terrainHeightAt(x, z), z);
@@ -117,8 +122,8 @@ for (let t = 1; t < 5; t++) {
     contactDisc(0, 0.04, 0, 3.2, 4.4, g);
     colliders.push({ x, z, r: 1.7 });
   };
-  cart(-6.4, -11.5, 0.4); cart(6.6, -16.5, -0.5); cart(-6.6, 11, 0.2);
-  for (const [x, z] of [[-5.8, 0.5], [5.7, -6], [-5.9, -21], [5.8, 9], [-6, -27], [6.1, -27.5]])
+  cart(-6.4, -11.5, 0.4); cart(6.6, -16.5, -0.5);
+  for (const [x, z] of [[-5.8, 0.5], [5.7, -6], [-5.9, -21], [-6, -27], [6.1, -27.5]])
     for (let i = 0; i < 3; i++)
       cyl(0.3, 0.34, 0.82, wd, x + (i % 2) * 0.68, 0.41, z + Math.floor(i / 2) * 0.68, WORLD, 14);
 }

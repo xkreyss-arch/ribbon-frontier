@@ -98,6 +98,10 @@ body.cover #map-panel { left: 16px; bottom: 16px; }
 body.cover #minimap { width: 284px; height: 228px; }
 body.cover #travel-panel { right: 16px; bottom: 16px; padding: 8px 12px; }
 body.cover .travel-icon { padding: 9px 8px; font-size: 14px; }
+/* Cover-rebuild frame (?demo=cover2) reuses body.cover sizes above:
+   HUD, quest card and minimap at the previous cover size; headline
+   shifted left so the tower tip stands clear of the title. */
+body.cover2 #headline-banner { left: 40%; }
 @media (max-width: 900px) {
   #controls-bar { display: none; }
 }

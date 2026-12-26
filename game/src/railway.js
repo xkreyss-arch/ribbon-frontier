@@ -70,7 +70,7 @@ sleeperMesh.castShadow = sleeperMesh.receiveShadow = true;
 sleeperMesh.count = 0; trackGroup.add(sleeperMesh);
 let railMeshes = [], dirtMesh = null;
 const steelMat = M(0x4a423c, { metalness: 0.92, roughness: 0.28 });
-const glowMat = M(0xffd76a, { emissive: 0xffa21a, emissiveIntensity: 3.4 }); // brightest thing in frame: the join
+const glowMat = M(0xffb03a, { emissive: 0xff8a00, emissiveIntensity: 3.2 }); // brightest thing in frame: the newly formed section
 const dirtTex = cv(128, 128, g => { const im = g.createImageData(128, 128);
   for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
     const u = x / 127, v = y / 127;
@@ -116,10 +116,10 @@ function rebuildTrack(track, riderX, riderZ) {
       tube.castShadow = tube.receiveShadow = true;
       trackGroup.add(tube); railMeshes.push(tube);
       // Glowing join at the conversion front, under the hooves.
-      const gp = rp.slice(-3); // short glowing seam at the join, behind the hooves only
+      const gp = rp.slice(-6); // newly formed section glows wide and bright behind the hooves
       if (gp.length > 2) {
         const glow = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, 0.05, 8), glowMat);
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 60, 0.085, 8), glowMat);
         trackGroup.add(glow); railMeshes.push(glow);
       }
     }
@@ -182,6 +182,19 @@ function rebuildTrack(track, riderX, riderZ) {
 // No loose beams, floating planks or glowing stubs in front of the
 // hooves -- only the join's own rim light at the conversion front.
 const joinFX = new THREE.Group(); sc.add(joinFX);
+// Sleepers fly into place at the conversion front: each one arcs in
+// from beside the trail, glowing, and settles into its slot behind
+// the hooves while the horse is moving. Real gallop FX, not a prop.
+const flyingSleepers = [];
+{
+  const glowWood = M(0x4a2c14, { emissive: 0xff8a1a, emissiveIntensity: 0.35,
+    roughness: 0.8 });
+  for (let i = 0; i < 4; i++) {
+    const s = add(new THREE.BoxGeometry(2.2, 0.11, 0.3), glowWood, 0, 0, 0, joinFX);
+    s.castShadow = false;
+    flyingSleepers.push(s);
+  }
+}
 function updateJoinFX(time, moving) {
   const pts = state.track.points;
   const front = pts[Math.min(state.track.converted, pts.length - 1)];
@@ -192,6 +205,18 @@ function updateJoinFX(time, moving) {
   joinFX.rotation.y = heading;
   rim.position.set(front.x, W.terrainHeightAt(front.x, front.z) + 1.1, front.z);
   rim.intensity = moving ? 16 : 8;
+  flyingSleepers.forEach((s, i) => {
+    s.visible = moving;
+    if (!moving) return;
+    const phase = (time * 0.85 + i / flyingSleepers.length) % 1;
+    const ease = 1 - (1 - phase) * (1 - phase);
+    const side = i % 2 ? 1 : -1;
+    const slotZ = -1.1 - (i % 3) * 0.9;
+    s.position.set(side * 1.6 * (1 - ease),
+      0.1 + Math.sin(ease * Math.PI) * 0.5,
+      slotZ + 0.9 * (1 - ease));
+    s.rotation.set((1 - ease) * 0.7 * side, (1 - ease) * 0.5, (1 - ease) * 0.4);
+  });
 }
 // ribbon-chunk 25 railway
 // ---------- travel modes ----------

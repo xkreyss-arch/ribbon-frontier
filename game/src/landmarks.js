@@ -5,7 +5,7 @@ const landmarksWindClockTowerAndSevenMoreValleyLandmarks = 'landmarks';
 let towerWheel;
 {
   const g = new THREE.Group(); g.position.set(-14, 0, -44); g.rotation.y = 0.35;
-  g.scale.setScalar(0.8); WORLD.add(g); // at the street's end: full base-to-tip silhouette, ~45% of frame height
+  g.scale.setScalar(1.22); WORLD.add(g); // giant wind clock tower looming over the street's end, half the cover frame
   const lv = [[6, 0], [5, 6], [4, 12], [3.2, 17], [2.8, 20]];
   for (let i = 0; i < 4; i++) { const [a, y0] = lv[i], [b, y1] = lv[i + 1];
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]])
@@ -36,10 +36,10 @@ let towerWheel;
   cyl(0.08, 0.08, 3, iron, 0, 28.8, 0, g);
   box(1.8, 0.9, 0.06, M(0xc3261b, { emissive: 0x4a0804, side: THREE.DoubleSide }), 0.95, 29.7, 0, g);
   contactDisc(0, 0.05, 0, 17, 17, g);
-  colliders.push({ x: -14, z: -44, r: 6 });
+  colliders.push({ x: -14, z: -44, r: 9 });
   // Rotor wheel stays dynamic so it can turn in the wind.
-  towerWheel = new THREE.Group(); towerWheel.position.set(-12.5, 12, -39.9);
-  towerWheel.rotation.y = 0.35; towerWheel.scale.setScalar(0.8); sc.add(towerWheel);
+  towerWheel = new THREE.Group(); towerWheel.position.set(-11.71, 18.3, -37.75);
+  towerWheel.rotation.y = 0.35; towerWheel.scale.setScalar(1.22); sc.add(towerWheel);
   const wh = new THREE.Group(); towerWheel.add(wh);
   add(new THREE.TorusGeometry(5.4, 0.16, 8, 64), wdD, 0, 0, 0, wh);
   add(new THREE.TorusGeometry(2.2, 0.12, 8, 40), wdD, 0, 0, 0, wh);
@@ -58,18 +58,18 @@ let waterWheel;
 {
   const rock = M(0x9a5a38, { flatShading: true });
   // Ribbon Arch: natural stone arch west of town.
-  { const [x, z] = [-52, -34], y = W.terrainHeightAt(x, z);
+  { const [x, z] = [-64, -18], y = W.terrainHeightAt(x, z);
     const arch = add(new THREE.TorusGeometry(9, 2.6, 10, 28, Math.PI), rock, x, y, z);
     arch.rotation.y = 0.5; arch.scale.y = 1.35;
     cyl(2.8, 3.6, 7, rock, x - 8, y + 3, z + 4, WORLD, 10);
     cyl(2.8, 3.6, 7, rock, x + 8, y + 3, z - 4, WORLD, 10);
     colliders.push({ x, z, r: 5 }); }
   // Copper Crown headframe over the mine shaft.
-  { const [x, z] = [-104, -96], y = W.terrainHeightAt(x, z);
+  { const [x, z] = [-86, -72], y = W.terrainHeightAt(x, z);
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]])
-      beam(new V(x + sx * 5, y, z + sz * 5), new V(x + sx * 1.6, y + 24, z + sz * 1.6), 0.32, wdD);
-    box(5.4, 0.4, 5.4, wd, x, y + 12, z); box(4, 0.4, 4, wd, x, y + 24, z);
-    const wheel = add(new THREE.TorusGeometry(2.4, 0.22, 8, 32), iron, x, y + 21, z);
+      beam(new V(x + sx * 5, y, z + sz * 5), new V(x + sx * 1.6, y + 28, z + sz * 1.6), 0.32, wdD);
+    box(5.4, 0.4, 5.4, wd, x, y + 14, z); box(4, 0.4, 4, wd, x, y + 28, z);
+    const wheel = add(new THREE.TorusGeometry(2.4, 0.22, 8, 32), iron, x, y + 25, z);
     wheel.rotation.y = Math.PI / 2;
     box(7, 3.4, 6, walls[3], x + 8, y + 1.7, z + 3);
     sign('COPPER CROWN', 5.5, 1.3, WORLD, x + 8, y + 4.2, z + 6.1);
@@ -116,19 +116,20 @@ let waterWheel;
       x, y + 25.6, z);
     contactDisc(x, y + 0.06, z, 10, 10);
     colliders.push({ x, z, r: 3.4 }); }
-  // Ribbon Bridge over the river.
-  { const [x, z] = [40, 74];
-    box(4.6, 0.4, 30, wd, x, 1.7, z, WORLD, 0.06);
-    for (const s of [-1, 1]) { box(0.18, 0.18, 30, wdD, x + s * 2.1, 2.9, z);
-      for (let i = -3; i <= 3; i++) cyl(0.09, 0.09, 1.2, wdD, x + s * 2.1, 2.3, z + i * 4.4); }
+  // Ribbon Bridge over the Siltwater bend, deck across the current.
+  { const g = new THREE.Group(); g.position.set(44, 0, 54);
+    g.rotation.y = -0.3; WORLD.add(g);
+    box(4.6, 0.4, 30, wd, 0, 1.7, 0, g, 0.06);
+    for (const s of [-1, 1]) { box(0.18, 0.18, 30, wdD, s * 2.1, 2.9, 0, g);
+      for (let i = -3; i <= 3; i++) cyl(0.09, 0.09, 1.2, wdD, s * 2.1, 2.3, i * 4.4, g); }
     for (const dz of [-11, -4, 4, 11]) for (const s of [-1, 1])
-      beam(new V(x + s * 1.8, 1.6, z + dz), new V(x + s * 2.6, W.WATER_Y, z + dz), 0.14, wdD);
-    sign('RIBBON BRIDGE', 4.6, 1.1, WORLD, x, 3.8, z - 13);
-    colliders.push({ x: x - 3.4, z, r: 1.6 }, { x: x + 3.4, z, r: 1.6 }); }
+      beam(new V(s * 1.8, 1.6, dz), new V(s * 2.6, W.WATER_Y, dz), 0.14, wdD, g);
+    sign('RIBBON BRIDGE', 4.6, 1.1, g, 0, 3.8, -13);
+    colliders.push({ x: 40.6, z: 54, r: 1.6 }, { x: 47.4, z: 54, r: 1.6 }); }
 }
 // Wagon, cacti, telegraph poles (concept).
 {
-  const g = new THREE.Group(); g.position.set(6.6, 0, -3.8); g.rotation.y = -0.35; WORLD.add(g);
+  const g = new THREE.Group(); g.position.set(8.5, 0, -26); g.rotation.y = -0.35; WORLD.add(g);
   box(1.7, 0.55, 3, wd, 0, 1, 0, g, 0.05);
   const cov = add(new THREE.CylinderGeometry(0.95, 0.95, 2.5, 24, 8, true, -Math.PI / 2, Math.PI),
     M(0xe6d5b0, { side: THREE.DoubleSide }), 0, 1.3, 0, g);
@@ -142,12 +143,12 @@ let waterWheel;
       beam(new V(), new V(Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0), 0.025, wd, w); }
     cyl(0.1, 0.1, 0.2, iron, 0, 0, 0, w).rotation.x = Math.PI / 2; }
   contactDisc(0, 0.04, 0, 3.6, 4.6, g);
-  colliders.push({ x: 6.6, z: -3.8, r: 1.9 });
+  colliders.push({ x: 8.5, z: -26, r: 1.9 });
 }
 const cac = M(0x4d6b3a);
-for (const [x, z, s] of [[-6.6, 5, 1], [7.6, 3.5, 1.25], [10, -1, 0.9], [-8.8, 7, 1.4],
+for (const [x, z, s] of [[13, -30, 0.9],
   [-19, -30, 1.6], [20, -22, 1.8], [24, -50, 2], [-16, -40, 1.4], [9.5, 8, 0.8],
-  [-40, 10, 1.7], [36, -18, 1.5], [-58, -52, 1.9], [64, 24, 1.6]]) {
+  [-40, 10, 1.7], [36, -18, 1.5], [-58, -52, 1.9], [64, 24, 1.6], [-24, 22, 1.2]]) {
   const g = new THREE.Group(); g.position.set(x, W.terrainHeightAt(x, z), z);
   g.scale.setScalar(s); WORLD.add(g);
   loft([[0, 0, 0, 0.24, 0.24], [0, 1.2, 0, 0.23, 0.23], [0, 2.3, 0, 0.2, 0.2]], cac, g, 14);
@@ -156,12 +157,8 @@ for (const [x, z, s] of [[-6.6, 5, 1], [7.6, 3.5, 1.25], [10, -1, 0.9], [-8.8, 7
       [k * 0.6, 1.75 + k * 0.2, 0, 0.11, 0.11]], cac, g, 12);
   add(new THREE.SphereGeometry(0.09, 8, 6), M(0xd65a7a), 0, 2.42, 0, g); // cactus flower
 }
-for (let i = 0; i < 8; i++) { const z = 4 - i * 7;
-  cyl(0.08, 0.11, 6, wdD, -6.9, 3, z); box(1.1, 0.09, 0.09, wdD, -6.9, 5.6, z);
-  if (i < 7) { const pts = [];
-    for (let k = 0; k <= 12; k++) { const u = k / 12;
-      pts.push(new V(-6.9, 5.65 - Math.sin(u * Math.PI) * 0.45, z - u * 7)); }
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.012, 4), iron); } }
+// (Telegraph poles removed: their wires crossed the wind tower in
+// every south-east view of town. The street reads cleaner without.)
 // Quest marker (gold !), birds, fine dust (small soft points, never blobs).
 const marker = new THREE.Group(); sc.add(marker);
 {
@@ -171,7 +168,7 @@ const marker = new THREE.Group(); sc.add(marker);
   mergeInto(marker);
 }
 const birds = new THREE.Group(); sc.add(birds);
-for (let i = 0; i < 14; i++) { const x = R(-10, 40), y = R(16, 27), z = R(-110, -80);
+for (let i = 0; i < 14; i++) { const x = R(28, 78), y = R(18, 29), z = R(-120, -85); // east sky, never crossing the tower
   beam(new V(x - 0.8, y + 0.3, z), new V(x, y, z), 0.06, maneM, birds);
   beam(new V(x, y, z), new V(x + 0.8, y + 0.3, z), 0.06, maneM, birds); }
 mergeInto(birds);
@@ -188,11 +185,23 @@ const dust = (() => { const pos = [];
   sc.add(p); return p; })();
 // Golden sparkles where dirt becomes rail (concept), repositioned live.
 const sparkles = (() => { const pos = [];
-  for (let i = 0; i < 90; i++) pos.push(R(-0.9, 0.9), R(0.05, 0.95) * R(), R(-0.45, 0.45));
+  for (let i = 0; i < 150; i++) pos.push(R(-1.1, 1.1), R(0.05, 1.25) * R(), R(-0.6, 0.6));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const p = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(3, 1.8, 0.4),
-    size: 0.07, map: dotTex, transparent: true, depthWrite: false,
+    size: 0.09, map: dotTex, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending }));
+  sc.add(p); return p; })();
+
+// Dust kicked up by the gallop, trailing the hooves (positioned live
+// in the frame loop; opacity follows speed).
+const hoofDust = (() => { const pos = [];
+  for (let i = 0; i < 130; i++)
+    pos.push(R(-0.8, 0.8), R(0.05, 0.9) * R(), R(-2.6, 0.2));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8b57e,
+    size: 0.17, map: dotTex, transparent: true, opacity: 0,
+    depthWrite: false }));
   sc.add(p); return p; })();
 

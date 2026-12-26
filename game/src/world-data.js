@@ -2,7 +2,9 @@
 // scene: Ribbon Flats is the false-front street running north (houses at
 // x = +/-11.5, z = -3..-38), the wind clock tower stands at the street's end
 // (-14,-44), full base-to-tip in the cover frame, the elevated trestle railway climbs out of the street, and
-// the river runs across the south of the valley. Five towns, eight
+// the Siltwater river bends down the west side of the valley and
+// across the south, so one ride out of town can see tower, trestle,
+// river and the next town in a single open-world frame. Five towns, eight
 // landmarks, forty residents. No rendering here, so Node tests can
 // require this file and count everything the HUD claims.
 // 1 world unit = 10 metres for the track-laid counter.
@@ -12,21 +14,21 @@
 
   var TOWNS = [
     { id: 'ribbon-flats', name: 'Ribbon Flats', x: 0, z: -14, theme: 'clockmaker main street', hue: 0xc96f3b },
-    { id: 'copper-hollow', name: 'Copper Hollow', x: -88, z: -78, theme: 'copper mine camp', hue: 0x9a5a34 },
+    { id: 'copper-hollow', name: 'Copper Hollow', x: -72, z: -58, theme: 'copper mine camp', hue: 0x9a5a34 },
     { id: 'siltwater-ford', name: 'Siltwater Ford', x: 92, z: 52, theme: 'river ferry and mill', hue: 0x4f8a93 },
     { id: 'juniper-wells', name: 'Juniper Wells', x: 88, z: -88, theme: 'juniper chapel wells', hue: 0x5d7a45 },
     { id: 'two-ribbons', name: 'Two Ribbons Camp', x: -92, z: 56, theme: 'trail camp and corral', hue: 0xb03a2e }
   ];
 
   var LANDMARKS = [
-    { id: 'wind-tower', name: "Old Marta's Wind Tower", town: 0, x: -14, z: -44, height: 24 },
-    { id: 'ribbon-arch', name: 'Ribbon Arch', town: 0, x: -52, z: -34, height: 26 },
-    { id: 'copper-crown', name: 'Copper Crown Headframe', town: 1, x: -104, z: -96, height: 30 },
+    { id: 'wind-tower', name: "Old Marta's Wind Tower", town: 0, x: -14, z: -44, height: 37 },
+    { id: 'ribbon-arch', name: 'Ribbon Arch', town: 0, x: -64, z: -18, height: 26 },
+    { id: 'copper-crown', name: 'Copper Crown Headframe', town: 1, x: -86, z: -72, height: 30 },
     { id: 'siltwater-wheel', name: 'Siltwater Waterwheel', town: 2, x: 112, z: 74, height: 18 },
     { id: 'juniper-bell', name: 'Juniper Bell Chapel', town: 3, x: 104, z: -104, height: 24 },
     { id: 'twin-mesas', name: 'Twin Mesas Gate', town: 4, x: -70, z: 28, height: 34 },
     { id: 'sunspike', name: 'Sunspike Obelisk', town: 3, x: 58, z: -40, height: 28 },
-    { id: 'ribbon-bridge', name: 'Ribbon Bridge', town: 2, x: 40, z: 74, height: 12 }
+    { id: 'ribbon-bridge', name: 'Ribbon Bridge', town: 2, x: 44, z: 54, height: 12 }
   ];
 
   // 40 residents, 8 per town.
@@ -56,7 +58,7 @@
   // and dirt), so the cover frame shows the real cast. Other towns use
   // street offsets around their centres.
   var FLATS_SPOTS = [
-    [-9.5, -39.5], // Old Marta by her wind tower
+    [-4, -38], // Old Marta at the street end, under her wind tower
     [-7.6, -1.5], // June on the west boardwalk
     [8.3, -3.5],  // Silas by the wagon
     [5.4, -2.6],  // Ana, quest giver, gold marker
@@ -83,10 +85,13 @@
   RESIDENTS[8].x = -6.5; RESIDENTS[8].z = -17;  // Rosa Delgado, assayer
   RESIDENTS[15].x = 8; RESIDENTS[15].z = -18;   // Sam Okafor, surveyor
 
-  // The river: a west-east ribbon across the south of the valley.
+  // The Siltwater: down from the north-west mesas, bending west of
+  // Ribbon Flats, then east across the south past Ribbon Bridge to
+  // Siltwater Ford and its waterwheel. One ribbon, fully canoeable.
   var RIVER = [
-    [-190, 84], [-140, 76], [-92, 82], [-46, 72], [0, 80],
-    [40, 74], [78, 82], [112, 76], [150, 84], [190, 78]
+    [-190, -160], [-152, -130], [-118, -104], [-96, -62], [-84, -38],
+    [-60, -30], [-42, -12], [-36, 12], [-26, 32], [-14, 42], [14, 48],
+    [44, 54], [84, 66], [118, 76], [155, 82], [190, 78]
   ];
   function distToSegment(px, pz, ax, az, bx, bz) {
     var dx = bx - ax, dz = bz - az;
@@ -106,7 +111,7 @@
 
   // Ground height matching the concept scene: flat packed dirt on the
   // street and in town centres, gentle noise bumps out in the desert,
-  // a carved river channel in the south, mesa rim rising at the edge.
+  // a carved river channel along the Siltwater, mesa rim at the edge.
   function noise(x, z) {
     return Math.sin(x * 0.31 + z * 0.17) * 0.5 +
            Math.sin(x * 0.07 - z * 0.11) * 0.8 +
@@ -124,7 +129,7 @@
     // The main street corridor stays packed flat.
     if (Math.abs(x) < 17 && z < 16 && z > -48) flat = Math.min(flat, 0.05);
     var river = riverPointAt(x, z);
-    var channel = -3.4 * Math.max(0, 1 - river.d / 13);
+    var channel = -1.7 * Math.max(0, 1 - river.d / 13); // shallow fordable-looking bend, water readable from town
     return mesa + noise(x, z) * flat + channel - 0.02;
   }
   var WATER_Y = -1.55;

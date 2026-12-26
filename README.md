@@ -80,7 +80,7 @@ Three.js 0.170 is bundled locally into `game/bundle.min.js`
 ## Screenshots and the declared autopilot
 
 `screenshots/` are real gameplay frames from the running game. A
-declared screenshot autopilot (`?demo=cover|town|train|map` (plus `canoe` for testing))
+declared screenshot autopilot (`?demo=cover|cover2|town|train|map` (plus `canoe` for testing))
 seeds live state through the real systems — the courier galloping south
 out of Ribbon Flats laying track, talking to quest giver Ana Beltran on
 foot with her dialogue open, the train crossing the elevated trestle,
@@ -124,3 +124,18 @@ fade at 640x360 / 1280x720 / 1920x1080, chase-camera framing
 (horse+rider screen rect from live state, no HUD overlap), props
 ahead outside town, canoe board/paddle/beach with real key events,
 and zero non-file network requests.
+
+## Cover rebuild candidate (cover2)
+
+`?demo=cover2` is a declared autopilot moment: the courier gallops
+east-south-east out of Ribbon Flats on the track that curves back
+through town and up the trestle, camera low in front and 33 degrees
+to the side on a 42-degree lens. The ambient trestle train (with
+steam), the ambient river canoe, flying sleepers at the conversion
+front, gallop dust and reacting residents are live world systems.
+The Siltwater now bends down the west side of the valley and across
+the south past Ribbon Bridge, Copper Hollow and Ribbon Arch sit on
+the north-west sightline, and Old Marta's wind clock tower is a
+giant landmark looming over the street end. The previous cover and
+submission are untouched; this candidate replaces them only if it is
+clearly better.

@@ -19,8 +19,8 @@ function person(x, y, z, ry, opt = {}, parent = WORLD) {
       [k * 0.13, 0.1, st, 0.07, 0.07]], dress ? sm : pa, g, 8);
     box(0.15, 0.13, 0.28, bt, k * 0.13, 0.07, st + 0.05, g, 0.05); }
   if (dress) { const skirt = cyl(0.17, 0.42, 0.85, sh, 0, 0.62, 0, g, 18); skirt.scale.z = 0.8; }
-  loft([[0, 0.9, 0, 0.19, 0.13], [0, 1.12, 0, 0.17, 0.12], [0, 1.42, 0, 0.24, 0.14],
-    [0, 1.56, 0, 0.12, 0.09]], sh, g, 12);
+  loft([[0, 0.9, 0, 0.21, 0.15], [0, 1.12, 0, 0.19, 0.14], [0, 1.42, 0, 0.27, 0.16],
+    [0, 1.56, 0, 0.13, 0.1]], sh, g, 14); // rounded torso
   if (i % 2 === 0) box(0.34, 0.42, 0.3, M(0x3b2012, { roughness: 0.6 }), 0, 1.28, 0, g, 0.09); // vest
   add(new THREE.TorusGeometry(0.17, 0.03, 8, 24), bt, 0, 0.96, 0, g).rotation.x = Math.PI / 2;
   if (i % 4 === 2) add(new THREE.TorusGeometry(0.12, 0.045, 8, 20),
@@ -41,15 +41,18 @@ function person(x, y, z, ry, opt = {}, parent = WORLD) {
   if (pose === 4) { beam(new V(0.1, 1.0, 0.38), new V(0.28, 0.08, 0.72), 0.022, wdD, g);
     box(0.3, 0.16, 0.1, M(0xc7a05a), 0.3, 0.1, 0.76, g, 0.03); } // broom
   // Head with face: eyes, nose, hair, hat variants.
-  const head = add(new THREE.SphereGeometry(0.135, 14, 10), sm, 0, 1.73, 0, g);
-  head.scale.y = 1.15;
-  for (const k of [-1, 1])
-    add(new THREE.SphereGeometry(0.016, 8, 6), M(0x140b07), k * 0.05, 1.76, 0.125, g);
-  add(new THREE.ConeGeometry(0.028, 0.07, 8), sm, 0, 1.7, 0.14, g).rotation.x = Math.PI / 2;
+  const head = add(new THREE.SphereGeometry(0.155, 18, 14), sm, 0, 1.73, 0, g);
+  head.scale.y = 1.12;
+  for (const k of [-1, 1]) {
+    add(new THREE.SphereGeometry(0.024, 8, 6), M(0x140b07), k * 0.057, 1.76, 0.142, g); // eyes
+    add(new THREE.SphereGeometry(0.03, 8, 6), M(0xd98a6a, { roughness: 0.7 }),
+      k * 0.095, 1.68, 0.125, g); // cheeks
+  }
+  add(new THREE.ConeGeometry(0.03, 0.08, 8), sm, 0, 1.7, 0.16, g).rotation.x = Math.PI / 2; // nose
   add(new THREE.SphereGeometry(0.14, 16, 12, 0, 7, 0, 1.7), hair, 0, 1.76, -0.02, g);
   if (dress) add(new THREE.SphereGeometry(0.075, 10, 8), hair, 0, 1.82, -0.13, g); // bun
   const hatType = i % 3;
-  if (hatType === 0) { cyl(0.29, 0.29, 0.03, ht, 0, 1.85, 0, g, 24);
+  if (hatType === 0) { cyl(0.26, 0.26, 0.03, ht, 0, 1.87, 0, g, 24);
     cyl(0.12, 0.15, 0.17, ht, 0, 1.95, 0, g, 18); }
   else if (hatType === 1) { cyl(0.2, 0.2, 0.025, ht, 0, 1.84, 0, g, 24);
     add(new THREE.SphereGeometry(0.13, 16, 10, 0, 7, 0, 1.5), ht, 0, 1.85, 0, g); } // bowler
@@ -82,10 +85,10 @@ for (let t = 0; t < 5; t++) {
 // all reacting to the courier: waving (2) and pointing (5) at the join.
 {
   const extras = new THREE.Group(); WORLD.add(extras);
-  [[-4.8, 0, 1.5, 1.0], [4.9, 0, 3.5, -1.0], [-5.0, 0, -5, 1.1], [5.2, 0, -8, -1.1],
+  [[-7.6, 0, 15, 0.55], [-0.8, 0, 12, -0.5], [-10, 0, 9, 0.95], [5.2, 0, -8, -1.1],
    [-5.2, 0, -1.2, 0.9], [6.8, 0.36, -14, -1.1], [-7.8, 0.36, -20, 1.1],
    [7.6, 0, -24, -0.9], [-4.6, 0, -24, 1.2], [4.8, 0, -28, -1.0],
-   [-5.4, 0, 8.5, 0.9], [5.6, 0, -16, -1.2], [-4.7, 0, -11, 1.15], [4.7, 0, -20, -1.05]
+   [-1.6, 0, 8.5, -0.55], [5.6, 0, -16, -1.2], [-4.7, 0, -11, 1.15], [4.7, 0, -20, -1.05]
   ].forEach((p, i) => person(p[0], p[1], p[2], p[3],
     { i: i + 40, pose: i % 2 ? 2 : 5 }, extras));
   mergeInto(extras);

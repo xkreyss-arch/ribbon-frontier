@@ -3,18 +3,18 @@ const terrainSkyGroundRiverMesasAndDesertDressing = 'terrain';
 // ribbon-chunk 03 terrain
 // ---------- sky dome + image-based light (concept shader) ----------
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
-  uniforms: { s: { value: new V(-0.55, 0.12, -0.8).normalize() } },
+  uniforms: { s: { value: new V(-0.85, 0.18, -0.35).normalize() } }, // sun glow west, teal sky over town
   vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform vec3 s;varying vec3 d;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){float a=.5,v=0.;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);
-vec3 c=mix(vec3(1.0,.55,.28),vec3(.72,.42,.38),smoothstep(0.,.1,y));c=mix(c,vec3(.09,.17,.34),smoothstep(.08,.42,y));
+vec3 c=mix(vec3(1.05,.5,.2),vec3(.16,.42,.46),smoothstep(0.,.12,y));c=mix(c,vec3(.015,.09,.27),smoothstep(.1,.45,y));
 float m=max(dot(v,s),0.);c+=vec3(1.,.55,.2)*pow(m,8.)*.5+vec3(1.,.8,.5)*pow(m,200.)*1.5;
 vec2 uv=v.xz/(v.y+.12);float k=smoothstep(.48,.8,fb(uv*vec2(.7,1.9)+3.));
-vec3 cl=mix(vec3(.35,.2,.27),vec3(1.25,.62,.3),smoothstep(.45,.75,fb(uv*vec2(.9,2.4)+9.))+pow(m,4.));
-c=mix(c,cl,k*smoothstep(0.02,.12,y)*.85);gl_FragColor=vec4(c,1.);}` });
+vec3 cl=mix(vec3(.05,.16,.24),vec3(1.3,.6,.28),smoothstep(.45,.75,fb(uv*vec2(.9,2.4)+9.))+pow(m,4.));
+c=mix(c,cl,k*smoothstep(0.02,.12,y)*.55);gl_FragColor=vec4(c,1.);}` });
 sc.add(new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), skyMat));
 { const e = new THREE.Scene();
   e.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
@@ -32,8 +32,8 @@ const fb = (x, y) => ns(x, y) * 0.55 + ns(x * 2.3, y * 2.3) * 0.3 + ns(x * 6, y 
 {
   const g = new THREE.PlaneGeometry(520, 520, 160, 160); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, col = [],
-    a = new THREE.Color(0x9a5a34), b = new THREE.Color(0xc98d55),
-    d = new THREE.Color(0x6e3f28), green = new THREE.Color(0x5d7a45), c = new THREE.Color();
+    a = new THREE.Color(0x8a4f2e), b = new THREE.Color(0xbf834e),
+    d = new THREE.Color(0x54301e), green = new THREE.Color(0x4d7a52), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), n = fb(x * 0.12, z * 0.12);
     c.copy(a).lerp(b, n).lerp(d, Math.max(0, fb(x * 0.5 + 9, z * 0.5) - 0.55) * 2);
     if (Math.abs(x) < 7 && z < 16 && z > -48) // packed main street + wheel ruts
@@ -61,16 +61,16 @@ let waterMat;
   const curve = new THREE.CatmullRomCurve3(pts);
   const N = 160, pos = [], uv = [], ix = [];
   for (let i = 0; i <= N; i++) { const t = i / N, q = curve.getPoint(t), tg = curve.getTangent(t);
-    const side = new V(-tg.z, 0, tg.x).normalize().multiplyScalar(5.2);
-    pos.push(q.x - side.x, W.WATER_Y + 0.75, q.z - side.z, q.x + side.x, W.WATER_Y + 0.75, q.z + side.z);
+    const side = new V(-tg.z, 0, tg.x).normalize().multiplyScalar(6);
+    pos.push(q.x - side.x, W.WATER_Y + 1.2, q.z - side.z, q.x + side.x, W.WATER_Y + 1.2, q.z + side.z);
     uv.push(t * 40, 0, t * 40, 1);
     if (i < N) { const a2 = i * 2; ix.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3); } }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(ix); g.computeVertexNormals();
-  waterMat = M(0x2e6b73, { roughness: 0.38, metalness: 0.05,
-    emissive: 0x0d2e33, emissiveIntensity: 0.35, side: THREE.DoubleSide });
+  waterMat = M(0x1f7a86, { roughness: 0.25, metalness: 0.05,
+    emissive: 0x0a3d47, emissiveIntensity: 0.55, side: THREE.DoubleSide });
   waterMat.envMapIntensity = 0.35;
   const water = add(g, waterMat); water.castShadow = false; water.userData.noMerge = true;
 }
@@ -91,6 +91,7 @@ let waterMat;
   let k = 0;
   while (k < 4500) { const x = R(-70, 70), z = R(-90, 60);
     if (Math.abs(x) < 3.6 && z < 16) continue;
+    if (Math.hypot(x, z - 24) < 15) continue; // gallop corridor: no foreground clutter
     if (W.riverPointAt(x, z).d < 7) continue;
     for (let j = 0; j < 12 && k < 4500; j++) {
       const gx = x + R(-0.25, 0.25), gz = z + R(-0.25, 0.25);
@@ -107,7 +108,7 @@ function mesa(x, z, rad, h) {
     const a = Math.atan2(pz, px), u = (py / h + 0.5),
       f = 1 + (fb(a * 5 + x, u * 2) - 0.5) * 0.45 + (ns(a * 22, x) - 0.5) * 0.14 + (ns(u * 14, z) - 0.5) * 0.13;
     p.setXYZ(i, px * f, py, pz * f);
-    const s = ns(u * 17, 3); c.setHSL(0.035 + s * 0.035, 0.52, 0.24 + s * 0.2);
+    const s = ns(u * 17, 3); c.setHSL(0.045 + s * 0.03, 0.42, 0.19 + s * 0.17);
     col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
@@ -123,16 +124,16 @@ function mesa(x, z, rad, h) {
 
 // ribbon-chunk 13 terrain
 // ---------- lights (concept: low warm sun, long soft shadows) ----------
-sc.add(new THREE.HemisphereLight(0x9bb4e8, 0x8a4a2a, 0.95));
-const sun = new THREE.DirectionalLight(0xffb066, 3.9);
+sc.add(new THREE.HemisphereLight(0x7fb4c8, 0x5a3a26, 1.05)); // teal sky bounce, warm ground
+const sun = new THREE.DirectionalLight(0xff9a44, 4.2); // warm orange key light
 sun.position.copy(sunDir).multiplyScalar(80).add(new V(0, 0, -12));
 sun.target.position.set(0, 0, -12); sc.add(sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(params.get('quality') === 'low' ? 1024 : 2048, params.get('quality') === 'low' ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 44, bottom: -44, far: 220 });
 if (DEMO) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
-const fill = new THREE.DirectionalLight(0xffd2a8, 0.9);
-fill.position.set(10, 8, 20); sc.add(fill);
+const fill = new THREE.DirectionalLight(0x9fd4d8, 1.15); // blue-teal shadow fill, lifts the hero's camera side
+fill.position.set(30, 14, 26); sc.add(fill);
 const rim = new THREE.PointLight(0xffa030, 6, 8, 1.6);
 rim.position.set(-1, 1, -1); sc.add(rim);
 

@@ -7,13 +7,13 @@ let SUPER = params.get('quality') === 'low' ? 1 : 2; // 2x supersampling: 2560x1
 renderer.setPixelRatio(SUPER);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.18;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 
 const sc = new THREE.Scene();
-sc.fog = new THREE.FogExp2(0xd9a074, 0.0045);
+sc.fog = new THREE.FogExp2(0x3d5a5c, 0.0026); // blue-teal distance haze
 const sunDir = new V(-0.75, 0.36, -0.12).normalize();
 const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
 // Horse travel heading: galloping SOUTH out of Ribbon Flats along its
@@ -38,6 +38,25 @@ function coverCamera(hx, hz, heading) {
     COVER_LOOK_Y, hz - Math.cos(heading) * COVER_LOOK_BACK - Math.sin(heading) * COVER_LOOK_SIDE);
 }
 coverCamera(START_X, START_Z, START_HEADING);
+// Cover-rebuild rig (?demo=cover2, declared screenshot autopilot):
+// low, in front of the gallop and 33 degrees to its side, so the
+// horse reads three-quarter front at ~45% of frame height while the
+// track curves back past town and up the trestle, the giant wind
+// tower stands clear left of centre, and the Siltwater bend with its
+// canoe and Copper Hollow close the frame on the left horizon.
+const C2_D = Number(params.get('c2d') || 9.6);
+const C2_A = Number(params.get('c2a') || 48) * Math.PI / 180; // camera south-east, looking north-west: river left, town right
+const C2_Y = Number(params.get('c2y') || 1.15); // low
+const C2_LOOK = Number(params.get('c2look') || 6);
+const C2_LOOK_Y = Number(params.get('c2lookY') || 3.6); // tilted up: empty foreground ground < 15%
+const C2_SIDE = Number(params.get('c2side') || -1.2);
+function cover2Camera(hx, hz, heading) {
+  const a = heading + C2_A;
+  cam.position.set(hx + Math.sin(a) * C2_D,
+    W.terrainHeightAt(hx, hz) + C2_Y, hz + Math.cos(a) * C2_D);
+  cam.lookAt(hx - Math.sin(heading) * C2_LOOK + Math.cos(heading) * C2_SIDE,
+    C2_LOOK_Y, hz - Math.cos(heading) * C2_LOOK - Math.sin(heading) * C2_SIDE);
+}
 
 // ribbon-chunk 16 camera
 // ---------- post: bloom + ACES output, MSAA target (concept) ----------

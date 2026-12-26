@@ -149,7 +149,7 @@ check('terrain: towns on dry land, river channel below water, rim rises', () => 
   const riverMid = world.RIVER[5];
   assert.ok(world.terrainHeightAt(riverMid[0], riverMid[1]) < world.WATER_Y);
   assert.ok(world.terrainHeightAt(300, 0) > 18);
-  assert.equal(world.LANDMARKS[0].height, 24); // wind clock tower
+  assert.equal(world.LANDMARKS[0].height, 37); // giant wind clock tower
 });
 
 check('geography matches the concept street and cover cast', () => {

@@ -27,6 +27,7 @@ if (DEMO) document.body.classList.add('demo');
 // banner is a title card for the first few seconds only. Mid-game demo
 // moments (town/train/canoe/map) start after it has already faded.
 if (DEMO === 'cover') document.body.classList.add('cover');
+else if (DEMO === 'cover2') document.body.classList.add('cover', 'cover2'); // cover2 keeps the previous cover's HUD sizes
 else if (DEMO) document.body.classList.add('banner-gone');
 const bootT = performance.now();
 
@@ -183,7 +184,7 @@ function update(dt) {
   let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
   let gallop = keys.ShiftLeft || keys.ShiftRight;
-  if (DEMO === 'cover') { fwd = 1; gallop = true; } // declared autopilot: gallop south, camera in front
+  if (DEMO === 'cover' || DEMO === 'cover2') { fwd = 1; gallop = true; } // declared autopilot gallop, camera in front
   if (state.mode === 'horse' || state.mode === 'walk') {
     const maxSpeed = state.mode === 'horse'
       ? S.SPEEDS.horse * (gallop ? 1.65 : 1) : S.SPEEDS.walk;
@@ -194,9 +195,9 @@ function update(dt) {
         Math.sign(state.speed || 1);
     let nx = state.x + Math.sin(state.heading) * state.speed * dt;
     let nz = state.z + Math.cos(state.heading) * state.speed * dt;
-    // Deep river blocks horse and boots, except on the bridge.
+    // Deep river blocks horse and boots, except on Ribbon Bridge.
     const rv = W.riverPointAt(nx, nz);
-    if (rv.d < 4.2 && Math.abs(nx - 40) > 3.2) { nx = state.x; nz = state.z; state.speed *= 0.4; }
+    if (rv.d < 4.2 && Math.hypot(nx - 44, nz - 54) > 15) { nx = state.x; nz = state.z; state.speed *= 0.4; }
     [nx, nz] = collide(nx, nz);
     state.x = nx; state.z = nz;
     if (state.mode === 'horse') {
@@ -286,7 +287,7 @@ function update(dt) {
   hero.position.set(state.horseX, W.terrainHeightAt(state.horseX, state.horseZ) + bob, state.horseZ);
   hero.rotation.y = state.horseHeading; // every frame: heading = travel direction
   hero.rotation.x = Math.sin(state.time * 9 + 1) * 0.03 * bobAmp;
-  rider.rotation.x = -hero.rotation.x; // rider stays upright
+  rider.rotation.x = -hero.rotation.x - 0.07; // rider leans into the gallop
   if (state.mode === 'walk') {
     const wb = Math.abs(state.speed) > 0.3 ? Math.abs(Math.sin(state.time * 8)) * 0.06 : 0;
     walker.position.set(state.x, W.terrainHeightAt(state.x, state.z) + wb, state.z);
@@ -304,7 +305,7 @@ function update(dt) {
     }
   }
   { const p = riverAt(state.canoeS, state.canoeLat);
-    const cy = W.WATER_Y + 0.82 + Math.sin(state.time * 1.7) * 0.05;
+    const cy = W.WATER_Y + 1.27 + Math.sin(state.time * 1.7) * 0.05;
     canoe.position.set(p.x, cy, p.z); canoe.rotation.y = p.heading;
     canoe.rotation.z = Math.sin(state.time * 1.3) * 0.04;
     paddler.position.set(p.x, cy + 0.3, p.z); paddler.rotation.y = p.heading; }
@@ -317,12 +318,42 @@ function update(dt) {
     farTrain.position.set(p.x, p.y + 0.7, p.z);
     farTrain.rotation.y = Math.atan2(tg.x * farDir, tg.z * farDir) + Math.PI / 2;
     smokePts.position.set(p.x, p.y + 3.4, p.z); }
+  // Ambient trestle train with steam, ping-ponging the valley line.
+  {
+    const cycle = (state.time * 7 + 30) % (2 * trestleLength);
+    const dir = cycle < trestleLength ? 1 : -1;
+    const sArc = dir > 0 ? cycle : 2 * trestleLength - cycle;
+    const p = trestlePointAt(sArc);
+    const tg = railPath.getTangentAt(Math.max(0, Math.min(1, sArc / trestleLength)));
+    ambientTrain.visible = !(state.mode === 'train' && state.trainLine === 'trestle');
+    ambientTrain.position.set(p.x, p.y + 0.28, p.z);
+    ambientTrain.rotation.y = Math.atan2(tg.x * dir, tg.z * dir);
+    trainSteam.visible = ambientTrain.visible;
+    trainSteam.position.set(p.x + tg.x * dir * 1.9, p.y + 3.1, p.z + tg.z * dir * 1.9);
+    trainSteam.rotation.y = ambientTrain.rotation.y;
+    trainSteam.material.opacity = 0.34 + Math.sin(state.time * 6) * 0.08;
+  }
+  // Ambient river canoe paddling the Siltwater loop.
+  {
+    const sArc = (state.time * 2 + 220) % riverLength;
+    const p = riverAt(sArc, 0.8);
+    ambientCanoe.position.set(p.x,
+      W.WATER_Y + 1.27 + Math.sin(state.time * 1.7) * 0.05, p.z);
+    ambientCanoe.rotation.y = p.heading;
+    ambientCanoe.rotation.z = Math.sin(state.time * 1.3) * 0.04;
+  }
+  // Gallop dust trailing the hooves.
+  hoofDust.position.set(state.horseX,
+    W.terrainHeightAt(state.horseX, state.horseZ) + 0.05, state.horseZ);
+  hoofDust.rotation.y = state.horseHeading;
+  hoofDust.material.opacity =
+    state.mode === 'horse' ? Math.min(0.55, Math.abs(state.speed) / 40) : 0;
   birds.position.x = Math.sin(state.time * 0.05) * 6;
   birds.position.y = Math.sin(state.time * 0.4) * 0.6;
   dust.rotation.y = state.time * 0.01;
   sparkles.rotation.y = state.horseHeading; // oriented across the track at the join, never wandering
   sparkles.material.opacity = 0.85 + Math.sin(state.time * 5) * 0.15;
-  sparkles.scale.setScalar(1.35);
+  sparkles.scale.setScalar(1.0);
   updateJoinFX(state.time, Math.abs(state.speed) > 2);
   marker.position.y += Math.sin(state.time * 3) * dt * 0.35;
   for (const wk of walkers) {
@@ -348,10 +379,12 @@ function update(dt) {
     r.g.rotation.y += d * Math.min(1, dt * 2.2);
   }
   // Headline banner: first few seconds of real play, then gone.
-  if (DEMO !== 'cover' && performance.now() - bootT > 4500)
+  if (DEMO !== 'cover' && DEMO !== 'cover2' && performance.now() - bootT > 4500)
     document.body.classList.add('banner-gone');
   // ----- camera -----
-  if (DEMO === 'cover' || (!chaseCam && !DEMO)) {
+  if (DEMO === 'cover2') {
+    cover2Camera(state.horseX, state.horseZ, state.horseHeading);
+  } else if (DEMO === 'cover' || (!chaseCam && !DEMO)) {
     // In front of the horse, 35deg to its side, low, looking back
     // along the travelled path. The rig tracks the gallop.
     coverCamera(state.horseX, state.horseZ, state.horseHeading);
@@ -393,6 +426,24 @@ if (DEMO === 'cover') {
   seedTrackTo(state.x, state.z);
   S.markNear(state.counters, state.x, state.z);
   setMode('horse');
+} else if (DEMO === 'cover2') {
+  // Declared cover-rebuild moment: the courier gallops east-south-east
+  // out of Ribbon Flats on the track that curves back through town and
+  // up the trestle (seeded from the trestle foot, converted behind the
+  // hooves by the real track system). Camera low in front, 33 degrees
+  // to the side, 42-degree lens. Ambient trestle train, river canoe
+  // and reacting residents are live world systems, not props.
+  const heading = Number(params.get('c2heading') || -10) * Math.PI / 180; // south, straight along the trestle line
+  state.x = Number(params.get('c2x') || -4.4);
+  state.z = Number(params.get('c2z') || 13.7);
+  state.heading = heading;
+  state.horseX = state.x; state.horseZ = state.z; state.horseHeading = heading;
+  state.speed = S.SPEEDS.horse * 1.65; // full gallop
+  seedTrackTo(state.x, state.z, heading, [[-1.3, -3], [-2.2, 2], [-3.1, 7]]); // one straight line: hooves -> trestle foot
+  S.markNear(state.counters, state.x, state.z);
+  cam.fov = Number(params.get('c2fov') || 45);
+  cam.updateProjectionMatrix();
+  setMode('horse');
 } else if (DEMO === 'town') {
   // Walking up to quest giver Ana Beltran and talking to her: the
   // autopilot uses the real talk() flow, dialogue panel open.
@@ -412,7 +463,7 @@ if (DEMO === 'cover') {
   setMode('train');
   demoCam = { pos: new V(p.x + 25, p.y + 3.2, p.z + 3), look: new V(p.x - 6, p.y + 1.2, p.z - 7) };
 } else if (DEMO === 'canoe') {
-  state.canoeS = nearestRiverS(30, 76); state.canoeLat = 0.6;
+  state.canoeS = nearestRiverS(64, 60); state.canoeLat = 0.6;
   const p = riverAt(state.canoeS, state.canoeLat);
   state.x = p.x; state.z = p.z; state.heading = p.heading;
   setMode('canoe');
@@ -478,8 +529,24 @@ function frame() {
     for (const p of propPositions) if (p.kind !== 'grass') count(p.x, p.z);
     for (const r of npcRiders) count(r.g.position.x, r.g.position.z);
   }
+  const proj = (x, y, z) => { const q = new V(x, y, z).project(cam);
+    return { x: Math.round((q.x / 2 + 0.5) * 1000) / 1000,
+      y: Math.round((0.5 - q.y / 2) * 1000) / 1000 }; };
+  const cover2Measure = {
+    towerBase: proj(-14, 0, -44), towerTip: proj(-14, 36.8, -44),
+    towerWheel: proj(-11.71, 18.3, -37.75),
+    ambientTrain: proj(ambientTrain.position.x, ambientTrain.position.y + 1.5,
+      ambientTrain.position.z),
+    ambientCanoe: proj(ambientCanoe.position.x, ambientCanoe.position.y + 0.8,
+      ambientCanoe.position.z),
+    copperHollow: proj(-72, 4, -58), copperHeadframe: proj(-86, 28, -72),
+    riverWest: proj(-42, 0, -12), trestleFoot: proj(-1.3, 0.4, -3),
+    camPos: { x: Math.round(cam.position.x * 10) / 10,
+      y: Math.round(cam.position.y * 10) / 10,
+      z: Math.round(cam.position.z * 10) / 10 }, fov: cam.fov
+  };
   window.__ribbonState = {
-    heroScreen, propsAhead,
+    heroScreen, propsAhead, cover2Measure,
     bannerGone: document.body.classList.contains('banner-gone'),
     canoe: { s: Math.round(state.canoeS * 10) / 10,
       lat: Math.round(state.canoeLat * 100) / 100,

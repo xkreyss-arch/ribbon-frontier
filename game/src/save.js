@@ -11,20 +11,18 @@ const state = {
   quests: S.createQuestState(), counters: S.createCounters(),
   track: S.createTrack(), time: 0, ready: false
 };
-// The courier galloped down main street under the trestle this morning:
-// one continuous line — finished railway behind (rising onto the
-// trestle), glowing join under the hooves, plain dirt trail ahead.
-const SEED_ROUTE = [[0, -46], [4.4, -33], [4.6, -22], [2.2, -14], [-0.4, -8],
-  [-1.3, -3], [0, 2], [START_X, START_Z]];
-function seedTrackTo(endX, endZ) {
+// The courier came down the trestle this morning and galloped out of
+// town: one unbroken curve — trestle behind and above, finished
+// railway under the hooves, glowing join, plain dirt trail ahead.
+const SEED_ROUTE = [[-1.3, -3], [0, 2], [START_X, START_Z]];
+function seedTrackTo(endX, endZ, heading = START_HEADING, seedRoute = null) {
   state.track = S.createTrack();
   // Final approach straight along the horse's heading, so the horse
-  // stands ON its track heading along it (never beside a bent end):
-  // drop seed waypoints past the approach point, then run in straight.
-  const approach = [endX - Math.sin(START_HEADING) * 7,
-    endZ - Math.cos(START_HEADING) * 7];
-  const route = SEED_ROUTE.slice(0, -1)
-    .filter(([, z]) => z < approach[1]).concat([approach, [endX, endZ]]);
+  // stands ON its track heading along it (never beside a bent end).
+  const approach = [endX - Math.sin(heading) * 7,
+    endZ - Math.cos(heading) * 7];
+  const route = (seedRoute || SEED_ROUTE.slice(0, -1)
+    .filter(([, z]) => z < approach[1])).concat([approach, [endX, endZ]]);
   for (let i = 0; i < route.length - 1; i++) {
     const [ax, az] = route[i], [bx, bz] = route[i + 1];
     const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.6);
@@ -41,7 +39,7 @@ function seedArrival() {
   // three towns reached, and Medicine for the Clock is under way.
   // Every HUD counter reads this live state; nothing is typed in.
   seedTrackTo(state.x, state.z);
-  for (const [x, z] of [[0, -14], [-88, -78], [92, 52], [-52, -34], [40, 74]])
+  for (const [x, z] of [[0, -14], [-72, -58], [92, 52], [-64, -18], [44, 54]])
     S.markNear(state.counters, x, z);
   state.counters.landmarksFound['wind-tower'] = true; // tower in plain sight
   for (const id of ['q20', 'q09', 'q10', 'q02', 'q15', 'q16']) {

@@ -27,6 +27,38 @@ const paddler = new THREE.Group(); paddler.visible = false; sc.add(paddler);
   mergeInto(paddler);
 }
 
+// Ambient river canoe: Tessa's ferry run paddles the whole Siltwater
+// loop whether or not you take the player's canoe out, so the river
+// always carries a boat with a visible paddler.
+const ambientCanoe = new THREE.Group(); ambientCanoe.scale.setScalar(1.35); sc.add(ambientCanoe);
+{
+  const hull = M(0xa02318, { roughness: 0.55 });
+  loft([[0, 0.42, -2.2, 0.03, 0.03], [0, 0.18, -1.6, 0.34, 0.22], [0, 0.1, 0, 0.42, 0.26],
+    [0, 0.18, 1.6, 0.34, 0.22], [0, 0.42, 2.2, 0.03, 0.03]], hull, ambientCanoe, 16);
+  box(0.78, 0.07, 3.4, M(0xe8dcc0, { roughness: 0.8 }), 0, 0.36, 0, ambientCanoe, 0.03);
+  box(0.7, 0.08, 0.4, wd, 0, 0.42, -0.7, ambientCanoe);
+  const jk = M(0xe8dcc0, { roughness: 0.85 }), sk = M(0x8d5a3b, { roughness: 0.6 });
+  loft([[0, 0.45, -0.2, 0.2, 0.16], [0, 0.85, -0.15, 0.24, 0.16], [0, 1.1, -0.12, 0.12, 0.1]],
+    jk, ambientCanoe, 16);
+  box(0.36, 0.4, 0.3, M(0xc3261b, { roughness: 0.8 }), 0, 0.82, -0.16, ambientCanoe, 0.1);
+  for (const k of [-1, 1])
+    loft([[k * 0.24, 1.0, -0.12, 0.08, 0.08], [k * 0.42, 0.72, 0.12, 0.06, 0.06],
+      [k * 0.3, 0.52, 0.44, 0.045, 0.045]], jk, ambientCanoe, 10);
+  add(new THREE.SphereGeometry(0.16, 20, 14), sk, 0, 1.3, -0.1, ambientCanoe).scale.y = 1.12;
+  for (const k of [-1, 1])
+    add(new THREE.SphereGeometry(0.02, 8, 6), M(0x140b07), k * 0.06, 1.33, 0.04, ambientCanoe);
+  cyl(0.32, 0.32, 0.03, M(0xe8dcc0), 0, 1.44, -0.1, ambientCanoe, 24);
+  cyl(0.14, 0.17, 0.18, M(0xc3261b), 0, 1.53, -0.1, ambientCanoe, 18);
+  beam(new V(0.3, 0.6, 0.52), new V(0.62, -0.05, 0.02), 0.03, wdD, ambientCanoe);
+  box(0.16, 0.5, 0.05, wd, 0.66, -0.2, -0.04, ambientCanoe, 0.02);
+  // White wake trailing the hull.
+  const wake = add(new THREE.PlaneGeometry(1.5, 5.5),
+    new THREE.MeshBasicMaterial({ color: 0xf4ead2, transparent: true,
+      opacity: 0.4, depthWrite: false }), 0, -0.32, -4.6, ambientCanoe);
+  wake.rotation.x = -Math.PI / 2; wake.castShadow = wake.receiveShadow = false;
+  wake.userData.noMerge = true;
+  mergeInto(ambientCanoe);
+}
 // ribbon-chunk 26 canoe
 const riverCum = [0];
 for (let i = 1; i < W.RIVER.length; i++)
@@ -50,7 +82,7 @@ function nearestRiverS(x, z) {
   }
   return best;
 }
-state.canoeS = nearestRiverS(40, 74);
+state.canoeS = nearestRiverS(44, 54); // docked by Ribbon Bridge
 // ribbon-chunk 30 canoe
 function tryToggleCanoe() {
   if (state.mode === 'canoe') {
@@ -72,7 +104,7 @@ function tryToggleCanoe() {
   }
   if (state.mode === 'train') { toast('Leave the train first'); return; }
   const rv = W.riverPointAt(state.x, state.z);
-  if (rv.d > 13) { toast('The canoe waits at the river, south of town'); return; }
+  if (rv.d > 13) { toast('The canoe waits at the Siltwater bend, west and south of town'); return; }
   if (state.mode === 'horse') { // horse waits on this bank for you
     state.horseX = state.x; state.horseZ = state.z;
     state.horseHeading = state.heading;
