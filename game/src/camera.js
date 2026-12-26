@@ -1,0 +1,60 @@
+const cameraRendererSceneCoverChaseAndBloomPost = 'camera';
+// camera.js — renderer, scene, cover camera in front of the galloping horse, chase framing values and bloom/ACES post-processing.
+// ribbon-chunk 02 camera
+// ---------- renderer / scene / camera (concept values) ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+let SUPER = params.get('quality') === 'low' ? 1 : 2; // 2x supersampling: 2560x1440 buffer at 1280x720, downscaled by the compositor
+renderer.setPixelRatio(SUPER);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('stage').appendChild(renderer.domElement);
+
+const sc = new THREE.Scene();
+sc.fog = new THREE.FogExp2(0xd9a074, 0.0045);
+const sunDir = new V(-0.75, 0.36, -0.12).normalize();
+const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
+// Horse travel heading: galloping SOUTH out of Ribbon Flats along its
+// own laid track. The horse is NEVER rotated for the camera; the cover
+// camera sits IN FRONT of the horse, ~35 degrees to its side, low at
+// rider-chest height, looking back along the path it has travelled:
+// plain dirt trail in the foreground, the glowing dirt->rail join under
+// the hooves, finished railway behind rising onto the trestle, town
+// residents reacting on both sides, wind tower beyond.
+const START_X = 0.3, START_Z = 7;
+const START_HEADING = Math.atan2(0.3 - 0, 7 - 2); // last track segment, due south
+const COVER_D = Number(params.get('coverD') || 9.76); // 12.2/1.25: hero 25% bigger than the earlier cover
+const COVER_A = Number(params.get('coverA') || -35) * Math.PI / 180; // 35deg to the west side, in front: hero right, tower left clear of headline
+const COVER_LOOK_BACK = Number(params.get('coverLook') || 6); // look back along travelled path
+const COVER_LOOK_SIDE = Number(params.get('coverSide') || -3.2);
+const COVER_CAM_Y = Number(params.get('coverCamY') || 2.5);
+const COVER_LOOK_Y = Number(params.get('coverLookY') || 2.9); // tilted up: empty foreground ground < 1/4 of frame, tower complete
+function coverCamera(hx, hz, heading) {
+  const a = heading + COVER_A;
+  cam.position.set(hx + Math.sin(a) * COVER_D, COVER_CAM_Y, hz + Math.cos(a) * COVER_D);
+  cam.lookAt(hx - Math.sin(heading) * COVER_LOOK_BACK + Math.cos(heading) * COVER_LOOK_SIDE,
+    COVER_LOOK_Y, hz - Math.cos(heading) * COVER_LOOK_BACK - Math.sin(heading) * COVER_LOOK_SIDE);
+}
+coverCamera(START_X, START_Z, START_HEADING);
+
+// ribbon-chunk 16 camera
+// ---------- post: bloom + ACES output, MSAA target (concept) ----------
+const composer = new EffectComposer(renderer,
+  new THREE.WebGLRenderTarget(innerWidth * SUPER, innerHeight * SUPER,
+    { type: THREE.HalfFloatType, samples: 4 }));
+composer.setPixelRatio(1);
+composer.setSize(innerWidth * SUPER, innerHeight * SUPER);
+composer.addPass(new RenderPass(sc, cam));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.5, 0.95);
+if (params.get('quality') === 'low') bloomPass.enabled = false;
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+addEventListener('resize', () => {
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth * SUPER, innerHeight * SUPER);
+});
+
