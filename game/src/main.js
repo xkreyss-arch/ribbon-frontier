@@ -27,7 +27,7 @@ if (DEMO) document.body.classList.add('demo');
 // banner is a title card for the first few seconds only. Mid-game demo
 // moments (town/train/canoe/map) start after it has already faded.
 if (DEMO === 'cover') document.body.classList.add('cover');
-else if (DEMO === 'cover2') document.body.classList.add('cover', 'cover2'); // cover2 keeps the previous cover's HUD sizes
+else if (DEMO === 'cover2' || DEMO === 'cover3') document.body.classList.add('cover', 'cover2'); // cover2/3 keep the previous cover's HUD sizes
 else if (DEMO) document.body.classList.add('banner-gone');
 const bootT = performance.now();
 
@@ -184,7 +184,7 @@ function update(dt) {
   let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
   let gallop = keys.ShiftLeft || keys.ShiftRight;
-  if (DEMO === 'cover' || DEMO === 'cover2') { fwd = 1; gallop = true; } // declared autopilot gallop, camera in front
+  if (DEMO === 'cover' || DEMO === 'cover2' || DEMO === 'cover3') { fwd = 1; gallop = true; } // declared autopilot gallop, camera in front
   if (state.mode === 'horse' || state.mode === 'walk') {
     const maxSpeed = state.mode === 'horse'
       ? S.SPEEDS.horse * (gallop ? 1.65 : 1) : S.SPEEDS.walk;
@@ -379,10 +379,12 @@ function update(dt) {
     r.g.rotation.y += d * Math.min(1, dt * 2.2);
   }
   // Headline banner: first few seconds of real play, then gone.
-  if (DEMO !== 'cover' && DEMO !== 'cover2' && performance.now() - bootT > 4500)
+  if (DEMO !== 'cover' && DEMO !== 'cover2' && DEMO !== 'cover3' && performance.now() - bootT > 4500)
     document.body.classList.add('banner-gone');
   // ----- camera -----
-  if (DEMO === 'cover2') {
+  if (DEMO === 'cover3') {
+    cover3Camera(state.horseX, state.horseZ, state.horseHeading);
+  } else if (DEMO === 'cover2') {
     cover2Camera(state.horseX, state.horseZ, state.horseHeading);
   } else if (DEMO === 'cover' || (!chaseCam && !DEMO)) {
     // In front of the horse, 35deg to its side, low, looking back
@@ -442,6 +444,24 @@ if (DEMO === 'cover') {
   seedTrackTo(state.x, state.z, heading, [[-1.3, -3], [-2.2, 2], [-3.1, 7]]); // one straight line: hooves -> trestle foot
   S.markNear(state.counters, state.x, state.z);
   cam.fov = Number(params.get('c2fov') || 45);
+  cam.updateProjectionMatrix();
+  setMode('horse');
+} else if (DEMO === 'cover3') {
+  // Declared bold-cover moment: the courier gallops south-east out of
+  // Ribbon Flats on the one straight line from the wind tower through
+  // town, track converting under the hooves behind it toward the
+  // tower at frame centre. Camera in front and beside the gallop;
+  // midday sun lights the hero's camera side, nothing in front of it.
+  const heading = Number(params.get('c3heading') || 75) * Math.PI / 180;
+  state.x = Number(params.get('c3x') || 4);
+  state.z = Number(params.get('c3z') || 24);
+  state.heading = heading;
+  state.horseX = state.x; state.horseZ = state.z; state.horseHeading = heading;
+  state.speed = S.SPEEDS.horse * 1.65; // full gallop
+  seedTrackTo(state.x, state.z, heading,
+    [[-2, -2], [-2, 7], [-2.5, 15]]); // one track curving from town to the hooves, tower beyond
+  S.markNear(state.counters, state.x, state.z);
+  cam.fov = Number(params.get('c3fov') || 52);
   cam.updateProjectionMatrix();
   setMode('horse');
 } else if (DEMO === 'town') {

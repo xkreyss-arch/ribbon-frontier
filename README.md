@@ -8,12 +8,12 @@ An original open-world western, built directly on the concept scene in
 `concept-original/` (run unchanged first; see `preview/` for the concept
 render and the side-by-side comparison). The game keeps the concept's
 false-front main street, elevated trestle railway, canyon mesas,
-golden-hour lighting and cover framing, and extends them into a playable
+bright midday lighting and cover framing, and extends them into a playable
 world. All names, characters, towns and art are original and generated
 in code. No commercial game's names, characters, art, music or levels
 are used.
 
-You are the ribbon rider of a sunset valley, returning mid-game to a
+You are the ribbon rider of a sunlit valley, returning mid-game to a
 valley you have already stitched: three of five towns reached, six of
 twenty-four quests done, and Medicine for the Clock under way. Gallop
 your horse out of Ribbon Flats and the dirt trail behind you converts,
@@ -80,26 +80,22 @@ Three.js 0.170 is bundled locally into `game/bundle.min.js`
 ## Screenshots and the declared autopilot
 
 `screenshots/` are real gameplay frames from the running game. A
-declared screenshot autopilot (`?demo=cover|cover2|town|train|map` (plus `canoe` for testing))
-seeds live state through the real systems — the courier galloping south
+declared screenshot autopilot (`?demo=cover3|town|train|map` (plus `canoe` for testing))
+seeds live state through the real systems — the courier galloping east
 out of Ribbon Flats laying track, talking to quest giver Ana Beltran on
 foot with her dialogue open, the train crossing the elevated trestle,
 the full world map — and holds the camera. The four shipped screenshots
 are cover, town quest dialogue, train on the trestle with the wind
 tower behind, and the full world map with quest log. It does not fake
-HUD numbers, paste art, or draw anything the game cannot draw. The
-cover camera sits in front of the horse, ~35 degrees to its side, low
-at rider-chest height, looking back along the travelled path: plain
-plain dirt trail ahead of the horse, finished sleepers and steel
-rails behind it rising onto the trestle — one continuous line, the
-horse standing on its track heading along it, long red scarf
-streaming back over the rails, residents waving and pointing on both
-sides, wind tower complete on one side clear of the headline.
+HUD numbers, paste art, or draw anything the game cannot draw. The cover camera sits south of the gallop looking north-west: horse
+and rider large in profile, finished sleepers and steel rails
+curving from the hooves back through town toward the wind tower
+ahead at frame centre, long red scarf streaming behind.
 
 ## Rendering
 
-Perspective depth (foreground street, middle town, hazed canyon), low
-warm sun with long soft shadows, baked contact-shadow AO, UnrealBloom,
+Perspective depth (foreground street, middle town, hazed canyon), high
+midday sun with short soft shadows, baked contact-shadow AO, UnrealBloom,
 ACES tone mapping, MSAA render target, 2x supersampling
 (a 2560x1440 drawing buffer at a 1280x720 viewport, downscaled by the
 compositor; the shipped screenshots are captured that way. In
@@ -125,17 +121,13 @@ fade at 640x360 / 1280x720 / 1920x1080, chase-camera framing
 ahead outside town, canoe board/paddle/beach with real key events,
 and zero non-file network requests.
 
-## Cover rebuild candidate (cover2)
+## Bold midday cover (cover3)
 
-`?demo=cover2` is a declared autopilot moment: the courier gallops
-east-south-east out of Ribbon Flats on the track that curves back
-through town and up the trestle, camera low in front and 33 degrees
-to the side on a 42-degree lens. The ambient trestle train (with
-steam), the ambient river canoe, flying sleepers at the conversion
-front, gallop dust and reacting residents are live world systems.
-The Siltwater now bends down the west side of the valley and across
-the south past Ribbon Bridge, Copper Hollow and Ribbon Arch sit on
-the north-west sightline, and Old Marta's wind clock tower is a
-giant landmark looming over the street end. The previous cover and
-submission are untouched; this candidate replaces them only if it is
-clearly better.
+`?demo=cover3` is a declared autopilot moment under the game's bright
+midday sky: the courier gallops east out of Ribbon Flats, horse and
+rider large and fully lit with nothing in front of them, on the one
+track curving back through town toward Old Marta's wind tower ahead
+at frame centre. Town, the Siltwater river with its canoe, Ribbon
+Arch and the canyon mesas close the frame; the HUD is the live
+mid-game state. All four shipped screenshots were recaptured under
+the same midday lighting.

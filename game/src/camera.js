@@ -7,14 +7,14 @@ let SUPER = params.get('quality') === 'low' ? 1 : 2; // 2x supersampling: 2560x1
 renderer.setPixelRatio(SUPER);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.0; // bright midday
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 
 const sc = new THREE.Scene();
-sc.fog = new THREE.FogExp2(0x3d5a5c, 0.0026); // blue-teal distance haze
-const sunDir = new V(-0.75, 0.36, -0.12).normalize();
+sc.fog = new THREE.FogExp2(0x8fc0dc, 0.0011); // pale midday haze, mesas stay readable
+const sunDir = new V(0.42, 1.05, 0.5).normalize(); // high midday sun, south-east
 const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
 // Horse travel heading: galloping SOUTH out of Ribbon Flats along its
 // own laid track. The horse is NEVER rotated for the camera; the cover
@@ -50,6 +50,23 @@ const C2_Y = Number(params.get('c2y') || 1.15); // low
 const C2_LOOK = Number(params.get('c2look') || 6);
 const C2_LOOK_Y = Number(params.get('c2lookY') || 3.6); // tilted up: empty foreground ground < 15%
 const C2_SIDE = Number(params.get('c2side') || -1.2);
+// Bold midday cover rig (?demo=cover3, declared screenshot autopilot):
+// camera in front of and beside the gallop, looking back along the
+// one straight track the horse has laid toward the wind tower, so the
+// tower stands ahead at frame centre as the destination, town and
+// river behind the hero, mesas on the horizon. Params tune the shot.
+const C3_D = Number(params.get('c3d') || 5);
+const C3_SIDE = Number(params.get('c3side') || -7.5);
+const C3_Y = Number(params.get('c3y') || 3.6);
+const C3_LX = Number(params.get('c3lx') || -6.5);
+const C3_LZ = Number(params.get('c3lz') || -18);
+const C3_LY = Number(params.get('c3ly') || 3.3); // pitched down so the gallop's lowest hoof keeps >=4% of frame height clear beneath it; headline sits left of the tower (style.css) so roof + flag stay clear of text
+function cover3Camera(hx, hz, heading) {
+  const fx = Math.sin(heading), fz = Math.cos(heading);
+  cam.position.set(hx + fx * C3_D + fz * C3_SIDE,
+    W.terrainHeightAt(hx, hz) + C3_Y, hz + fz * C3_D - fx * C3_SIDE);
+  cam.lookAt(C3_LX, C3_LY, C3_LZ);
+}
 function cover2Camera(hx, hz, heading) {
   const a = heading + C2_A;
   cam.position.set(hx + Math.sin(a) * C2_D,

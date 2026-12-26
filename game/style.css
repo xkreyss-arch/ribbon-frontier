@@ -12,8 +12,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1608;
 #stage, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #vignette { position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(30,10,4,.5)); }
-.panel { position: absolute; background: rgba(36,19,10,.82); border: 2px solid #d6a45c;
-  border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+.panel { position: absolute; border: 2px solid #b98a3e; border-radius: 8px;
+  background:
+    radial-gradient(circle at 8px 8px, #e8c476 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #e8c476 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at 8px calc(100% - 8px), #e8c476 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #e8c476 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    repeating-linear-gradient(93deg, rgba(255,214,150,.055) 0 2px, transparent 2px 8px),
+    linear-gradient(160deg, rgba(74,44,20,.94), rgba(40,22,10,.94) 72%);
+  box-shadow: inset 0 0 0 1px rgba(232,196,118,.4), inset 0 0 18px rgba(0,0,0,.38),
+    0 4px 14px rgba(0,0,0,.55); }
+.hud-icon { width: 1em; height: 1em; vertical-align: -.13em; margin-right: .34em; color: #e8c476; }
 
 /* Headline banner: title card for the first few seconds of play only
    (JS adds .banner-gone after ~4.5s; the cover shot keeps it). */
@@ -23,26 +32,63 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1608;
   opacity: 1; transition: opacity .8s ease; }
 #game-title { font-size: calc(17 * var(--u)); letter-spacing: calc(8 * var(--u)); color: #ffc65c; }
 #headline { font-size: calc(27 * var(--u)); font-weight: bold; line-height: 1.15; color: #fff3d6; }
+.headline-rule { width: calc(190 * var(--u)); height: 2px; margin: calc(6 * var(--u)) auto 0;
+  position: relative; background: linear-gradient(90deg, transparent, #e8c476 18%, #e8c476 82%, transparent);
+  box-shadow: 0 1px 4px rgba(0,0,0,.65); }
+.headline-rule::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+  transform: translate(-50%,-50%) rotate(45deg); background: #e8c476;
+  box-shadow: 0 1px 4px rgba(0,0,0,.65); }
 body.banner-gone #headline-banner { opacity: 0; visibility: hidden; }
 
 #quest-card { left: calc(12 * var(--u)); top: calc(12 * var(--u));
-  width: calc(196 * var(--u)); padding: calc(8 * var(--u)) calc(11 * var(--u)); }
-#quest-title { font-size: calc(15 * var(--u)); font-weight: bold; color: #ffc65c; line-height: 1.25; }
-#quest-objective { font-size: calc(12.5 * var(--u)); line-height: 1.35; margin-top: 2px; }
-#quest-reward { font-size: calc(11 * var(--u)); color: #9fe0c8; margin-top: 3px; }
+  width: calc(216 * var(--u)); padding: calc(9 * var(--u)) calc(13 * var(--u));
+  color: #2b1808; border-color: #8a5a24;
+  background:
+    radial-gradient(circle at 8px 8px, #c9973f 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #c9973f 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at 8px calc(100% - 8px), #c9973f 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #c9973f 0 1.8px, #6e4a14 2.4px, transparent 3.4px),
+    radial-gradient(ellipse at 18% 8%, rgba(168,70,31,.14), transparent 55%),
+    radial-gradient(ellipse at 88% 92%, rgba(122,84,32,.2), transparent 55%),
+    linear-gradient(165deg, #f6e3b0, #ecd094 58%, #e2c07e);
+  box-shadow: inset 0 0 0 1px rgba(255,246,214,.65), inset 0 0 20px rgba(122,84,32,.32),
+    0 4px 14px rgba(0,0,0,.55); }
+#quest-head { display: flex; align-items: flex-start; gap: calc(6 * var(--u)); }
+.quest-medallion { flex: none; width: calc(19 * var(--u)); height: calc(19 * var(--u));
+  margin: calc(1 * var(--u)) 0 0; color: #8a3b14; }
+#quest-title { font-size: calc(15 * var(--u)); font-weight: bold; color: #6e2a0c; line-height: 1.25; }
+#quest-objective { font-size: calc(12.5 * var(--u)); line-height: 1.35; margin-top: 2px; color: #2b1808; }
+#quest-reward { font-size: calc(11 * var(--u)); font-weight: bold; color: #5c2e0c;
+  margin-top: calc(4 * var(--u)); line-height: 1.35; overflow-wrap: break-word; }
+#quest-reward .hud-icon { color: #8a3b14; width: .88em; height: .88em; margin-right: .16em; }
 #counters-panel { right: calc(12 * var(--u)); top: calc(12 * var(--u));
-  width: calc(164 * var(--u)); padding: calc(8 * var(--u)) calc(11 * var(--u));
-  font-size: calc(13.5 * var(--u)); line-height: 1.5; }
-#counters b { color: #ffc65c; float: right; }
-#map-panel { left: calc(12 * var(--u)); bottom: calc(36 * var(--u)); padding: 0; overflow: hidden; }
+  width: calc(188 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u));
+  font-size: calc(13.5 * var(--u)); line-height: 1.3; }
+.counter-row { display: grid; grid-template-columns: 1fr auto; align-items: center;
+  column-gap: calc(8 * var(--u)); padding: calc(2 * var(--u)) 0; }
+.counter-label { white-space: nowrap; }
+#counters b { color: #ffc65c; white-space: nowrap; }
+.counter-bar { grid-column: 1 / -1; height: calc(5 * var(--u));
+  margin: calc(4 * var(--u)) 0 calc(5 * var(--u)); border-radius: 3px; overflow: hidden;
+  background: rgba(251,232,196,.16); box-shadow: inset 0 0 0 1px rgba(214,164,92,.5); }
+.counter-bar i { display: block; height: 100%;
+  background: linear-gradient(90deg, #c85a24, #ffc65c); }
+#map-panel { left: calc(12 * var(--u)); bottom: calc(36 * var(--u)); padding: 0; overflow: hidden;
+  background: rgba(36,19,10,.82); border: 2px solid #d6a45c;
+  border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
 #minimap { display: block; width: calc(168 * var(--u)); height: calc(135 * var(--u)); }
 #travel-panel { right: calc(12 * var(--u)); bottom: calc(36 * var(--u));
-  padding: calc(6 * var(--u)) calc(9 * var(--u)); text-align: center; }
+  padding: calc(4 * var(--u)) calc(9 * var(--u)); text-align: center; }
 #travel-icons { display: flex; gap: calc(5 * var(--u)); }
-.travel-icon { border: 1px solid #d6a45c; border-radius: 5px;
-  padding: calc(6 * var(--u)) calc(7 * var(--u));
-  font-size: calc(11.5 * var(--u)); color: #e8d3a8; }
-.travel-icon.active { background: #a8461f; color: #fff3d6; border-color: #ffc65c; }
+.travel-icon { border: 1px solid rgba(214,164,92,.65); border-radius: 5px;
+  padding: calc(2 * var(--u)) calc(7 * var(--u)); line-height: 1.15;
+  background: rgba(251,232,196,.07);
+  box-shadow: inset 0 1px 0 rgba(255,246,214,.18);
+  font-size: calc(11.5 * var(--u)); color: #f3ddae; }
+.travel-svg { display: block; width: calc(11 * var(--u)); height: calc(11 * var(--u));
+  margin: 0 auto calc(1 * var(--u)); }
+.travel-icon.active { background: linear-gradient(165deg, #bc5226, #8f3a18); color: #fff3d6;
+  border-color: #ffc65c; box-shadow: inset 0 0 0 1px rgba(255,198,92,.55), 0 1px 5px rgba(0,0,0,.45); }
 #mode-label { font-size: calc(10 * var(--u)); letter-spacing: 2px; color: #ffd9a0;
   margin-top: calc(4 * var(--u)); }
 #controls-bar { position: absolute; left: 50%; transform: translateX(-50%);
@@ -88,20 +134,30 @@ body.demo #mode-label { display: none; }
    ?demo=cover title shot uses this; gameplay always uses the scaled
    HUD above. screenshots/01-cover.jpg is not recaptured. */
 body.cover { --u: 1px; }
-body.cover #quest-card { left: 16px; top: 16px; width: 264px; padding: 10px 14px; }
+body.cover #quest-card { left: 16px; top: 16px; width: 284px; padding: 11px 15px; }
 body.cover #quest-title { font-size: 19px; }
 body.cover #quest-objective { font-size: 16px; }
-body.cover #quest-reward { font-size: 14px; }
-body.cover #counters-panel { right: 16px; top: 16px; width: 218px;
-  padding: 10px 14px; font-size: 18px; }
+body.cover #quest-reward { font-size: 13.5px; }
+body.cover #counters-panel { right: 16px; top: 16px; width: 234px;
+  padding: 10px 16px; font-size: 18px; line-height: 1.3; }
 body.cover #map-panel { left: 16px; bottom: 16px; }
 body.cover #minimap { width: 284px; height: 228px; }
-body.cover #travel-panel { right: 16px; bottom: 16px; padding: 8px 12px; }
-body.cover .travel-icon { padding: 9px 8px; font-size: 14px; }
-/* Cover-rebuild frame (?demo=cover2) reuses body.cover sizes above:
-   HUD, quest card and minimap at the previous cover size; headline
-   shifted left so the tower tip stands clear of the title. */
-body.cover2 #headline-banner { left: 40%; }
+body.cover #travel-panel { right: 16px; bottom: 16px; padding: 6px 12px; }
+body.cover .travel-icon { padding: 3px 8px; font-size: 14px; }
+body.cover .travel-svg { width: 14px; height: 14px; }
+body.cover .quest-medallion { width: 22px; height: 22px; }
+body.cover .counter-row { padding: 3px 0; }
+body.cover .counter-bar { height: 5px; margin: 5px 0 7px; }
+/* Cover-rebuild frame (?demo=cover2/cover3) reuses body.cover sizes
+   above: HUD, quest card and minimap at the previous cover size.
+   Headline sits left of the wind tower and a touch smaller, so the
+   tower roof + flag stand clear of the text while the cover camera
+   pitches down for hoof clearance at the frame's bottom edge. */
+body.cover2 #headline-banner { left: 300px; top: 8px; width: 400px;
+  transform: none; text-align: left; }
+body.cover2 #game-title { font-size: 15px; letter-spacing: 6px; }
+body.cover2 #headline { font-size: 24px; line-height: 1.12; }
+body.cover2 .headline-rule { margin-left: 2px; }
 @media (max-width: 900px) {
   #controls-bar { display: none; }
 }

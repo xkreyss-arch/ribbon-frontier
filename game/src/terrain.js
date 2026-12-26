@@ -3,23 +3,23 @@ const terrainSkyGroundRiverMesasAndDesertDressing = 'terrain';
 // ribbon-chunk 03 terrain
 // ---------- sky dome + image-based light (concept shader) ----------
 const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
-  uniforms: { s: { value: new V(-0.85, 0.18, -0.35).normalize() } }, // sun glow west, teal sky over town
+  uniforms: { s: { value: new V(0.42, 1.05, 0.5).normalize() } }, // high midday sun
   vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform vec3 s;varying vec3 d;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){float a=.5,v=0.;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);
-vec3 c=mix(vec3(1.05,.5,.2),vec3(.16,.42,.46),smoothstep(0.,.12,y));c=mix(c,vec3(.015,.09,.27),smoothstep(.1,.45,y));
-float m=max(dot(v,s),0.);c+=vec3(1.,.55,.2)*pow(m,8.)*.5+vec3(1.,.8,.5)*pow(m,200.)*1.5;
-vec2 uv=v.xz/(v.y+.12);float k=smoothstep(.48,.8,fb(uv*vec2(.7,1.9)+3.));
-vec3 cl=mix(vec3(.05,.16,.24),vec3(1.3,.6,.28),smoothstep(.45,.75,fb(uv*vec2(.9,2.4)+9.))+pow(m,4.));
-c=mix(c,cl,k*smoothstep(0.02,.12,y)*.55);gl_FragColor=vec4(c,1.);}` });
+vec3 c=mix(vec3(.68,.82,.9),vec3(.25,.55,.85),smoothstep(0.,.14,y));c=mix(c,vec3(.07,.3,.72),smoothstep(.12,.5,y));
+float m=max(dot(v,s),0.);c+=vec3(1.,.95,.82)*pow(m,18.)*.28+vec3(1.,.98,.9)*pow(m,350.)*1.6;
+vec2 uv=v.xz/(v.y+.12);float k=smoothstep(.58,.86,fb(uv*vec2(.7,1.9)+3.));
+vec3 cl=mix(vec3(.72,.8,.88),vec3(1.12,1.1,1.05),smoothstep(.45,.75,fb(uv*vec2(.9,2.4)+9.))+pow(m,4.)*.4);
+c=mix(c,cl,k*smoothstep(0.02,.12,y)*.38);gl_FragColor=vec4(c,1.);}` });
 sc.add(new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), skyMat));
 { const e = new THREE.Scene();
   e.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
   sc.environment = new THREE.PMREMGenerator(renderer).fromScene(e).texture;
-  sc.environmentIntensity = 0.55; }
+  sc.environmentIntensity = 0.7; }
 
 // ribbon-chunk 05 terrain
 // ---------- ground: concept colours, terrain from world-data ----------
@@ -124,17 +124,17 @@ function mesa(x, z, rad, h) {
 
 // ribbon-chunk 13 terrain
 // ---------- lights (concept: low warm sun, long soft shadows) ----------
-sc.add(new THREE.HemisphereLight(0x7fb4c8, 0x5a3a26, 1.05)); // teal sky bounce, warm ground
-const sun = new THREE.DirectionalLight(0xff9a44, 4.2); // warm orange key light
+sc.add(new THREE.HemisphereLight(0xcfe8ff, 0x9a7648, 1.05)); // blue sky bounce, warm ground
+const sun = new THREE.DirectionalLight(0xfff1d6, 3.4); // near-white midday key light
 sun.position.copy(sunDir).multiplyScalar(80).add(new V(0, 0, -12));
 sun.target.position.set(0, 0, -12); sc.add(sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(params.get('quality') === 'low' ? 1024 : 2048, params.get('quality') === 'low' ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 44, bottom: -44, far: 220 });
 if (DEMO) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
-const fill = new THREE.DirectionalLight(0x9fd4d8, 1.15); // blue-teal shadow fill, lifts the hero's camera side
+const fill = new THREE.DirectionalLight(0xd6ecff, 0.85); // pale blue shadow fill, hero fully lit
 fill.position.set(30, 14, 26); sc.add(fill);
-const rim = new THREE.PointLight(0xffa030, 6, 8, 1.6);
+const rim = new THREE.PointLight(0xffe6bb, 2.5, 8, 1.6);
 rim.position.set(-1, 1, -1); sc.add(rim);
 
 // ribbon-chunk 15 terrain

@@ -184,4 +184,95 @@ check('mid-game opening: six quests done, seventh under way, via real flow', () 
   assert.equal(qs.activeId, 'q01');
 });
 
+check('one railway curve: no gap, no sudden height/direction change at any join', () => {
+  // Extract the pure curve maths verbatim from the shipped railway.js
+  // so this test measures the code the game actually runs.
+  const { readFileSync } = require('node:fs');
+  const src = readFileSync(new URL('../game/src/railway.js', import.meta.url), 'utf8');
+  const block = src.split('// railway-curve-math-start')[1]
+    .split('// railway-curve-math-end')[0];
+  const rail = new Function(block + `; return { buildRailwayCurves,
+    railContinuity, railSleeperIndices, railOffsetPoints,
+    RAIL_GAUGE_HALF, RAIL_SLEEPER_SPACING, RAIL_GLOW_SLEEPERS,
+    TRESTLE_CONTROLS };`)();
+  const terrain = (x, z) => world.terrainHeightAt(x, z);
+  // Seeded openings exactly as save.js/main.js lay them: route points
+  // sampled every 0.6, approach straight along the horse's heading.
+  const seed = (route, end, headingDeg) => {
+    const hd = headingDeg * Math.PI / 180;
+    const approach = [end[0] - Math.sin(hd) * 7, end[1] - Math.cos(hd) * 7];
+    const full = [...route, approach, end], pts = [];
+    for (let i = 0; i < full.length - 1; i++) {
+      const [a, b] = [full[i], full[i + 1]];
+      const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6);
+      for (let k = i ? 1 : 0; k <= steps; k++)
+        pts.push({ x: a[0] + (b[0] - a[0]) * k / steps,
+          z: a[1] + (b[1] - a[1]) * k / steps });
+    }
+    return pts;
+  };
+  const cases = [
+    ['cover3', seed([[-2, -2], [-2, 7], [-2.5, 15]], [4, 24], 75), [4, 24], 75],
+    ['arrival', seed([[-1.3, -3], [0, 2]], [0.3, 7],
+      Math.atan2(0.3, 5) * 180 / Math.PI), [0.3, 7],
+      Math.atan2(0.3, 5) * 180 / Math.PI],
+    ['cover2', seed([[-1.3, -3], [-2.2, 2], [-3.1, 7]], [-4.4, 13.7], -10),
+      [-4.4, 13.7], -10],
+  ];
+  for (const [name, pts, end, headingDeg] of cases) {
+    const heading = headingDeg * Math.PI / 180;
+    const curves = rail.buildRailwayCurves(pts,
+      { x: end[0], z: end[1] }, heading, terrain);
+    assert.equal(curves.length, 1, name + ': one single curve');
+    const curve = curves[0];
+    assert.equal(curve.joined, true, name + ': ground joins trestle');
+    assert.equal(curve.glow, 4, name + ': only last 4 sleepers glow');
+    assert.ok(curve.length > 180, name + ': curve reaches the trestle');
+    const cont = rail.railContinuity(curve.samples, heading, curve.joinArc);
+    assert.ok(cont.maxGapDev < 0.02,
+      `${name}: no gap (dev ${cont.maxGapDev})`);
+    assert.ok(cont.maxHeightStep < 0.3,
+      `${name}: no sudden height change (${cont.maxHeightStep}/0.9u)`);
+    assert.ok(cont.joinTangentDeg < 6,
+      `${name}: ramp join direction change ${cont.joinTangentDeg}deg/0.9u`);
+    assert.ok(cont.maxTangentDeg < 12,
+      `${name}: whole-curve direction change ${cont.maxTangentDeg}deg/0.9u`);
+    assert.ok(cont.endTangentDeg < 5,
+      `${name}: horse heading along tangent (${cont.endTangentDeg}deg)`);
+    // Forming end exactly under the hooves; far end on the trestle.
+    const last = curve.samples[curve.samples.length - 1];
+    assert.ok(Math.hypot(last[0] - end[0], last[2] - end[1]) < 0.01,
+      name + ': curve ends under hooves');
+    const first = curve.samples[0];
+    assert.deepEqual(first.map(v => Math.round(v)), [-105, 9, -120],
+      name + ': curve starts at trestle far end');
+    // Constant gauge everywhere, ground and trestle alike.
+    const left = rail.railOffsetPoints(curve.samples, -1);
+    const right = rail.railOffsetPoints(curve.samples, 1);
+    for (let i = 0; i < left.length; i += 17) {
+      const gauge = Math.hypot(left[i][0] - right[i][0],
+        left[i][2] - right[i][2]);
+      assert.ok(Math.abs(gauge - rail.RAIL_GAUGE_HALF * 2) < 0.01,
+        `${name}: gauge ${gauge} at sample ${i}`);
+    }
+    // Sleepers at constant spacing, last one under the hooves.
+    const idx = rail.railSleeperIndices(curve.samples.length);
+    assert.equal(idx[idx.length - 1], curve.samples.length - 1);
+    for (let k = 1; k < idx.length; k++) {
+      const a = curve.samples[idx[k - 1]], b = curve.samples[idx[k]];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      assert.ok(Math.abs(d - rail.RAIL_SLEEPER_SPACING) < 0.06,
+        `${name}: sleeper spacing ${d}`);
+    }
+  }
+  // A track starting far from the foot never sprouts a fake join:
+  // trestle and ground stay two curves from the same generator.
+  const far = rail.buildRailwayCurves(
+    [{ x: 60, z: 60 }, { x: 66, z: 64 }, { x: 72, z: 64 }],
+    { x: 72, z: 64 }, Math.PI / 2, terrain);
+  assert.equal(far.length, 2);
+  assert.equal(far[0].glow, 0);
+  assert.equal(far[1].glow, rail.RAIL_GLOW_SLEEPERS);
+});
+
 console.log(`\n${passed} tests passed`);
